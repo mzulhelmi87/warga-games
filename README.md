@@ -566,9 +566,11 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   10 and 15 words. Words within 10 s of each other make a streak (rentetan), shown but not
   scored. **Kocok** shuffles the same letters (keeping the words found); **Petunjuk** (3 a round)
   lights the first three letters of one of the longest words left. A round is capped at 6,000.
-- The word list (`bina-kata/js/words.js`, about 8,000 roots) also counts the common affixed forms
-  (se-, di-, ke-, ber-, ter-, meN-/peN- by DBP's rules, -an, -kan, -i, -nya, -lah, -ku, -mu) in
-  `dictionary.js`. Crude and offensive roots are left out. **The list and the generated affixed
+- The word list (`bina-kata/js/words.js`, about 8,000 roots, everyday things such as bas,
+  kucing, komputer and kantin among them) also counts the common affixed forms (se-, di-, ke-,
+  ber-, ter-, meN-/peN- by DBP's rules, -an, -kan, -i) in `dictionary.js`. Clitics (-ku, -mu,
+  -nya, -lah, -kah, -tah) don't count: a dictionary doesn't list BADANMU or MAKANLAH. Crude and
+  offensive roots are left out. **The list and the generated affixed
   forms are a draft (some forms, e.g. INDERAAN, aren't real words): have them reviewed before
   launch.**
 - New boards plant up to three everyday words (5–7 letters) and fill the rest to a Malay letter

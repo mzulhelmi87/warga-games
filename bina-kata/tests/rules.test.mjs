@@ -22,10 +22,21 @@ test('crude words are left out, with their affixed forms', () => {
 });
 
 test('roots and affixed words count; nonsense does not', () => {
-  for (const w of ['sela', 'loket', 'rumah', 'menulis', 'memilih', 'mengawal', 'menyapu', 'melukis', 'bermain', 'pakaian', 'pakaiannya', 'kerjakan', 'BACA']) {
+  for (const w of ['sela', 'loket', 'rumah', 'menulis', 'memilih', 'mengawal', 'menyapu', 'melukis', 'bermain', 'pakaian', 'kerjakan', 'BACA']) {
     assert.ok(dict.isWord(w), w);
   }
   for (const w of ['xyzq', 'mekan', 'ab', '', 'rumah1']) assert.equal(dict.isWord(w), false, w);
+});
+
+test('clitics (-ku, -mu, -nya, -lah, -kah, -tah) are not words of their own', () => {
+  for (const w of ['badanmu', 'badanku', 'badannya', 'makanlah', 'rumahkah', 'pakaiannya', 'menulisnya']) assert.equal(dict.isWord(w), false, w);
+  assert.ok(!affixedForms('BADAN').some((f) => /(KU|MU|NYA|LAH)$/.test(f)));
+  // Roots that merely end that way stay.
+  for (const w of ['ialah', 'hanya', 'buku', 'ilmu']) assert.ok(dict.isWord(w), w);
+});
+
+test('everyday things count: bas, kucing, komputer, kantin…', () => {
+  for (const w of ['bas', 'teksi', 'kucing', 'almari', 'komputer', 'pejabat', 'restoran', 'kantin', 'makmal', 'peperiksaan']) assert.ok(dict.isWord(w), w);
 });
 
 test('affixed forms follow meN-: the first letter drops for p, t, k, s before a vowel', () => {

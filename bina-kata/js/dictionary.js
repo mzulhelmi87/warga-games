@@ -4,8 +4,8 @@
 //
 // Words are upper case, A–Z, 3 to 12 letters in the solver's list. The checker also accepts a
 // root with a prefix (se-, ke-, di-, ber-/be-, ter-/te-, per-/pe-, meN-/peN- as DBP's
-// morphophonemic rules give them), a suffix (-an, -kan, -i), both, and a clitic at the end (-lah,
-// -kah, -tah, -nya, -ku, -mu).
+// morphophonemic rules give them), a suffix (-an, -kan, -i), or both. Clitics (-ku, -mu, -nya,
+// -lah, -kah, -tah) don't count: a dictionary doesn't list BADANMU or MAKANLAH as words.
 
 const MIN = 3;
 const MAX = 12;
@@ -28,7 +28,7 @@ export function affixedForms(r) {
   if (r.length <= 6) out.push(`SE${r}`, `DI${r}`, `KE${r}`);
   if (r.length <= 5) out.push(r.startsWith('R') ? `BE${r}` : `BER${r}`, r.startsWith('R') ? `TE${r}` : `TER${r}`);
   if (r.length >= 4 && r.length <= 6) {
-    out.push(`${r}AN`, `${r}KAN`, `${r}NYA`, `${r}LAH`, `${r}KU`, `${r}MU`);
+    out.push(`${r}AN`, `${r}KAN`);
     if (!r.endsWith('I')) out.push(`${r}I`);
     const first = r[0];
     const rest = r.slice(1);
@@ -126,9 +126,7 @@ export function createDictionary(text) {
     if (w.length < MIN || !/^[A-Z]+$/.test(w)) return false;
     if (words.has(w)) return true;
     if (seen.has(w)) return seen.get(w);
-    let ok = stemOrAffixed(w);
-    for (const cl of ['LAH', 'KAH', 'TAH', 'NYA']) if (!ok && w.endsWith(cl) && w.length >= 6) ok = stemOrAffixed(w.slice(0, -3));
-    for (const cl of ['KU', 'MU']) if (!ok && w.endsWith(cl) && w.length >= 5) ok = stemOrAffixed(w.slice(0, -2));
+    const ok = stemOrAffixed(w);
     seen.set(w, ok);
     return ok;
   }
