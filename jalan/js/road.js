@@ -1,4 +1,4 @@
-// Jalan: the rules of a level, with no drawing or DOM, so tests can run them.
+// Jalan Pulang: the rules of a level, with no drawing or DOM, so tests can run them.
 //
 // A level is a grid of tiles (any width, H high), in tile units: x to the right, y down. The
 // player runs and jumps from the start to the house. Traps wait for the player to reach a

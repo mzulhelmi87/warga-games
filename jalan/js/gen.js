@@ -1,4 +1,4 @@
-// Jalan's levels, made up as you play. A level is a row of road sections; each section has its
+// Jalan Pulang's levels, made up as you play. A level is a row of road sections; each section has its
 // ground (flat road, an open drain, a raised step, a hill, a hill with a tunnel through it, or a
 // river with a bridge) and one trick, and nothing else: even a fake patch of road is a trick of
 // its own ('retak'). Level n has 2n tricks, so the road gets longer and nastier each level.

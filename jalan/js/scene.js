@@ -1,4 +1,4 @@
-// Jalan's drawing on a 2D canvas: a sunny town behind, the road, the scenery, the
+// Jalan Pulang's drawing on a 2D canvas: a sunny town behind, the road, the scenery, the
 // tricks, the house and the little runner (a man in a songkok, or a woman in a tudung, as the
 // player chose). The camera follows the runner.
 import { H, PLAYER, exitBox, patchAt, CRACK_TIME } from './road.js';

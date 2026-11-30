@@ -1,4 +1,4 @@
-// Jalan: screens, the game loop, controls, levels in a row, results and the board.
+// Jalan Pulang: screens, the game loop, controls, levels in a row, results and the board.
 // Nothing about a run is kept: each Main starts fresh, and only the final score is sent to the
 // leaderboard. Each try at a level picks its traps afresh, and after a death the section where the
 // player fell gets a different trick, so the road can't simply be learnt.
@@ -15,7 +15,7 @@ import { createBoard } from '../../shared/board.js';
 import { hardReload } from '../../shared/reload.js';
 
 const GAME_ID = 'jalan';
-const TITLE = 'Jalan';
+const TITLE = 'Jalan Pulang';
 const board = createBoard({ game: GAME_ID }); // Papan Markah (shared/board.js)
 const SCREENS = ['home', 'game', 'result', 'board'];
 const $ = (sel) => document.querySelector(sel);

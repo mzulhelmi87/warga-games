@@ -1,4 +1,4 @@
-// Jalan's sounds, synthesised like the other games' (no files to download): a boing to
+// Jalan Pulang's sounds, synthesised like the other games' (no files to download): a boing to
 // jump, a thump to land, a rumble when the road caves in, a horn for the lorry, a sad trombone
 // for a death and a little fanfare at the house.
 let ctx = null;
