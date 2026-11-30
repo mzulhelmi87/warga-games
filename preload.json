@@ -300,6 +300,30 @@
       "shared/config.js",
       "shared/board.js",
       "shared/reload.js"
+    ],
+    "bina-kata": [
+      "bina-kata/",
+      "shared/base.css",
+      "shared/puzzle-page.css",
+      "bina-kata/css/bina-kata.css",
+      "shared/theme-boot.js",
+      "bina-kata/js/main.js",
+      "bina-kata/js/rules.js",
+      "shared/rng.js",
+      "bina-kata/js/words.js",
+      "bina-kata/js/dictionary.js",
+      "bina-kata/js/sound.js",
+      "shared/appswarga.js",
+      "shared/arked-link.js",
+      "shared/profile.js",
+      "shared/shared-store.js",
+      "shared/profile-options.js",
+      "shared/select.js",
+      "shared/uuid.js",
+      "shared/leaderboard.js",
+      "shared/config.js",
+      "shared/board.js",
+      "shared/reload.js"
     ]
   }
 }

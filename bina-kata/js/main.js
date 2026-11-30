@@ -1,0 +1,746 @@
+// Bina Kata: screens, Cabaran Harian and Main Bebas, the 4×4 board (trace by dragging or by
+// tapping), Kocok and Petunjuk, the result and the board.
+import {
+  CELLS, SIZE, DURATIONS, DAILY_SECONDS, STAR_STEP, adjacent, wordScore, stars, newRound, submit, hint,
+  shuffleRound, remaining, end, summary, dailySeed, expireStreak, wordOf,
+} from './rules.js';
+import { WORDS } from './words.js';
+import { createDictionary } from './dictionary.js';
+import { setMuted, unlockSound, play as playSound } from './sound.js';
+import { initAppsWarga, appsWargaHaptic, closeMiniApp, notifyAppReady } from '../../shared/appswarga.js';
+import { initFromArked, backToArked } from '../../shared/arked-link.js';
+import { initProfile, loadProfile, withProfile } from '../../shared/profile.js';
+import { gameKey, readShared, writeShared } from '../../shared/shared-store.js';
+import { todayKL, randomSeed } from '../../shared/rng.js';
+import * as lb from '../../shared/leaderboard.js';
+import { createBoard } from '../../shared/board.js';
+import { hardReload } from '../../shared/reload.js';
+
+const GAME_ID = 'bina-kata';
+const board = createBoard({ game: GAME_ID }); // Papan Markah (shared/board.js)
+const PROGRESS_KEY = gameKey(GAME_ID);
+const SCREENS = ['home', 'game', 'result', 'board'];
+const K = { stats: 'binakata.stats', settings: 'binakata.settings', daily: 'binakata.daily', seenHelp: 'binakata.seenHelp' };
+const $ = (sel) => document.querySelector(sel);
+const number = (n) => Number(n).toLocaleString('ms-MY');
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+function storeGet(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } }
+function storeSet(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* unavailable */ } }
+function h(tag, className, text) {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+let toastTimer = 0;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+// The dictionary is built once, on the first round (about 85,000 words with the affixed forms).
+let dict = null;
+const dictionary = () => (dict ??= createDictionary(WORDS));
+
+function settings() {
+  const s = { seconds: DURATIONS[1], input: 'leret', sound: true, ...storeGet(K.settings, {}) };
+  if (!DURATIONS.includes(s.seconds)) s.seconds = DURATIONS[1];
+  if (s.input !== 'ketik') s.input = 'leret';
+  return s;
+}
+const stats = () => ({ played: 0, best: 0, mostWords: 0, ...storeGet(K.stats, {}) });
+const todaysDaily = () => { const d = storeGet(K.daily, null); return d?.date === todayKL() ? d : null; };
+
+/**
+ * session: { r, startedAt, endsAt, timer, paused, leftMs, path, dragging, pointer, input } —
+ * null when no round is open. endsAt is on Date.now(), so the clock keeps running while the app
+ * is in the background (Main Bebas pauses instead).
+ */
+let session = null;
+let lastResult = null;
+let tiles = [];
+
+// ---------- routing (as in the other games: no game entry is left under home) ----------
+
+function show(name) {
+  for (const s of SCREENS) $(`#screen-${s}`).hidden = s !== name;
+  document.body.dataset.screen = name;
+}
+
+function go(name, { replace = false } = {}) {
+  const hash = `#/${name}`;
+  if (!name) {
+    if (history.state?.up) return history.back();
+    if (location.hash !== hash) history.replaceState({ ...(history.state ?? {}), up: false }, '', hash);
+    return route();
+  }
+  if (location.hash === hash) return route();
+  if (replace) history.replaceState({ ...(history.state ?? {}), up: true }, '', hash);
+  else history.pushState({ up: true }, '', hash);
+  route();
+}
+
+function route() {
+  const name = location.hash.replace(/^#\/?/, '');
+  if (name === 'harian' || name === 'bebas') {
+    if (session) return show('game');
+    return withProfile(name === 'harian' ? startDaily : startFree);
+  }
+  // The phone's Back during Cabaran Harian: stay on the board and ask first (one try a day).
+  if (session?.r.daily && !session.r.over && !session.leaving) {
+    history.pushState({ up: true }, '', '#/harian');
+    return askLeaveDaily();
+  }
+  leaveRound(); // ‹ or the phone's Back during a round
+  if (name === 'tamat' && lastResult) return renderResult();
+  if (name === 'papan') return openBoard();
+  renderHome();
+}
+
+// ---------- home ----------
+
+function renderSettings() {
+  const s = settings();
+  setMuted(!s.sound);
+  for (const b of document.querySelectorAll('[data-time]')) b.setAttribute('aria-pressed', String(Number(b.dataset.time) === s.seconds));
+  for (const b of document.querySelectorAll('[data-input]')) b.setAttribute('aria-pressed', String(b.dataset.input === s.input));
+  $('#time-hint').textContent = { 60: 'Pantas', 90: 'Seimbang', 120: 'Lebih masa' }[s.seconds];
+  $('#input-hint').textContent = s.input === 'leret' ? 'Leret jari, lepaskan untuk hantar' : 'Ketik huruf, kemudian Hantar kata';
+  $('#set-sound').setAttribute('aria-checked', String(s.sound));
+  $('#set-sound-hint').textContent = s.sound ? 'Kesan bunyi' : 'Senyap';
+}
+
+function saveSetting(key, value) {
+  storeSet(K.settings, { ...settings(), [key]: value });
+  renderSettings();
+  appsWargaHaptic('selection');
+}
+
+function renderHome() {
+  show('home');
+  renderSettings();
+  $('#daily-date').textContent = new Intl.DateTimeFormat('ms-MY', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kuala_Lumpur' }).format(new Date());
+  const d = todaysDaily();
+  if (d?.status === 'done') {
+    $('#daily-status').textContent = `Selesai: ${number(d.result.points)} mata, ${d.result.count} kata. Cabaran baharu esok!`;
+    $('#btn-daily').textContent = 'Keputusan';
+  } else {
+    $('#daily-status').textContent = `Papan yang sama untuk semua pemain hari ini. ${DAILY_SECONDS} saat, satu cubaan.`;
+    $('#btn-daily').textContent = 'Main';
+  }
+  const t = stats();
+  $('#st-best').textContent = number(t.best);
+  $('#st-words').textContent = number(t.mostWords);
+  $('#st-played').textContent = number(t.played);
+}
+
+/** Tells Arked Warga what was played (arked.game.bina-kata): when, and today's Cabaran Harian. */
+function recordProgress(daily) {
+  const prev = readShared(PROGRESS_KEY);
+  const keep = prev?.daily?.date === todayKL() ? prev.daily : null;
+  writeShared(PROGRESS_KEY, { lastPlayedAt: Date.now(), daily: daily === undefined ? keep : daily });
+}
+
+// ---------- the round ----------
+
+function startDaily() {
+  const d = todaysDaily();
+  if (d?.status === 'done') {
+    lastResult = { ...d.result, submit: { status: 'saved' } };
+    return go('tamat', { replace: true });
+  }
+  const date = todayKL();
+  recordProgress({ date, status: 'playing' });
+  const r = newRound({ seconds: DAILY_SECONDS, seed: dailySeed(date), daily: true, dict: dictionary() });
+  r.date = date; // the challenge's day, sent with its score
+  startRound(r);
+  saveDailyProgress();
+}
+
+/**
+ * Cabaran Harian is one try. While it plays, the result so far is kept on the phone, so a game
+ * cut off by closing the app (or the page reloading) still counts: see settleClosedDaily.
+ */
+function saveDailyProgress() {
+  const s = session;
+  if (!s?.r.daily || s.r.over) return;
+  storeSet(K.daily, { date: s.r.date ?? todayKL(), status: 'playing', result: resultOf(s.r, playedSeconds(), 'closed') });
+}
+
+/**
+ * Opening the game with today's Cabaran Harian still marked as playing means it was cut off: it
+ * counts as today's try, with the score it had, and is recorded; no second try.
+ */
+function settleClosedDaily() {
+  const d = todaysDaily();
+  if (d?.status !== 'playing' || session) return;
+  const result = { points: 0, count: 0, longest: '', stars: 0, bestCombo: 0, words: [], missed: [], seconds: 1, daily: true, reason: 'closed', ...d.result, date: d.date };
+  record(result);
+  toast('Cabaran Harian yang terhenti tadi telah direkodkan.');
+}
+
+function startFree() {
+  recordProgress();
+  startRound(newRound({ seconds: settings().seconds, seed: randomSeed(), dict: dictionary() }));
+}
+
+function startRound(r) {
+  unlockSound();
+  const now = Date.now();
+  session = { r, startedAt: now, endsAt: now + r.seconds * 1000, timer: 0, paused: false, leftMs: 0, path: [], dragging: false, pointer: null, input: settings().input, lastSecond: r.seconds };
+  show('game');
+  $('#game-mode').textContent = r.daily ? 'Cabaran Harian' : `Main Bebas · ${r.seconds} saat`;
+  // Cabaran Harian can't be paused: its clock runs on, as in the other games' daily challenges.
+  $('#btn-pause').style.visibility = r.daily ? 'hidden' : '';
+  $('#overlay').hidden = true;
+  setInput(session.input);
+  renderBoard(true);
+  renderPath();
+  renderHud();
+  renderWords();
+  session.timer = setInterval(tick, 100);
+}
+
+/** Ends the round on the way out: with points it counts (and is recorded); with none it's dropped. */
+function leaveRound() {
+  const s = session;
+  if (!s) return;
+  if (!s.r.over && (s.r.daily || s.r.score > 0)) finish('quit', { navigate: false });
+  stopRound();
+}
+
+/** ‹ during a round: Main Bebas just leaves; Cabaran Harian asks first. */
+function quitRound() {
+  if (session?.r.daily && !session.r.over) return askLeaveDaily();
+  go('');
+}
+
+function askLeaveDaily() {
+  const dlg = $('#dlg-leave');
+  if (!dlg.open) dlg.showModal();
+}
+
+function confirmLeaveDaily() {
+  $('#dlg-leave').close();
+  if (!session) return;
+  session.leaving = true;
+  go('');
+}
+
+function stopRound() {
+  if (session) clearInterval(session.timer);
+  session = null;
+}
+
+const msLeft = () => (!session ? 0 : session.paused ? session.leftMs : Math.max(0, session.endsAt - Date.now()));
+/** The round's seconds of play so far (pauses don't count), at least 1. */
+const playedSeconds = () => (!session ? 1 : Math.max(1, Math.round((session.r.seconds * 1000 - msLeft()) / 1000)));
+
+function tick() {
+  const s = session;
+  if (!s || s.paused) return;
+  const left = Math.ceil(msLeft() / 1000);
+  if (left !== s.lastSecond) {
+    s.lastSecond = left;
+    renderClock();
+    if (left > 0 && left <= 10) playSound('tick');
+    if (left === 10) announce('10 saat lagi.');
+  }
+  if (expireStreak(s.r, Date.now())) renderStreak();
+  if (left <= 0) finish('time');
+}
+
+/** Rehat (Main Bebas only): the clock stops and the board is covered. */
+function pause() {
+  const s = session;
+  if (!s || s.paused || s.r.daily || s.r.over) return;
+  s.leftMs = msLeft();
+  s.paused = true;
+  clearPath();
+  $('#overlay').hidden = false;
+  $('#overlay-resume').focus({ preventScroll: true });
+}
+
+function resume() {
+  const s = session;
+  if (!s?.paused) return;
+  s.paused = false;
+  s.endsAt = Date.now() + s.leftMs;
+  $('#overlay').hidden = true;
+  unlockSound();
+}
+
+const playing = () => session && !session.paused && !session.r.over;
+
+// ---------- the board ----------
+
+function renderBoard(animate = false) {
+  const r = session.r;
+  const grid = $('#bk-grid');
+  tiles = r.board.map((ch, i) => {
+    const t = h('button', `bk-tile${animate && !reduceMotion() ? ' deal' : ''}`, ch);
+    t.type = 'button';
+    t.dataset.index = String(i);
+    t.style.setProperty('--d', `${(i * 0.02).toFixed(2)}s`);
+    t.setAttribute('aria-label', `${ch}, baris ${Math.floor(i / SIZE) + 1}, lajur ${(i % SIZE) + 1}`);
+    t.setAttribute('aria-pressed', 'false');
+    return t;
+  });
+  grid.replaceChildren(...tiles);
+  renderLeft();
+}
+
+function renderClock() {
+  const s = session;
+  const left = Math.ceil(msLeft() / 1000);
+  $('#hud-time').textContent = clock(left);
+  $('#hud-time-cell').classList.toggle('low', left <= 10);
+  $('#hud-bar').style.width = `${Math.max(0, (msLeft() / (s.r.seconds * 1000)) * 100)}%`;
+  $('#hud-bar').classList.toggle('low', left <= 10);
+}
+
+function renderHud() {
+  const r = session.r;
+  renderClock();
+  $('#hud-score').textContent = number(r.score);
+  const n = r.found.length, st = stars(n);
+  $('#hud-goal').textContent = st === 3 ? `${n} kata` : `${n} / ${(st + 1) * STAR_STEP} kata`;
+  paintStars($('#hud-stars'), st);
+  $('#hint-left').textContent = String(r.hintsLeft);
+  $('#btn-hint').disabled = r.hintsLeft <= 0;
+  $('#btn-hint').setAttribute('aria-label', `Petunjuk, ${r.hintsLeft} lagi`);
+  renderStreak();
+}
+
+function paintStars(el, n) {
+  el.setAttribute('aria-label', `${n} daripada 3 bintang`);
+  [...el.children].forEach((star, i) => star.classList.toggle('on', i < n));
+}
+
+function renderStreak() {
+  const r = session.r;
+  $('#streak').textContent = r.combo > 1 ? `Rentetan ×${r.combo}` : r.found.length ? 'Teruskan!' : 'Jom mula!';
+  $('#streak').classList.toggle('hot', r.combo > 1);
+}
+
+function renderLeft() {
+  const n = remaining(session.r).length;
+  $('#words-left').textContent = n ? `${n} kata lagi di papan ini` : 'Semua kata di papan ini ditemui. Cuba Kocok!';
+}
+
+function renderWords(newest = null) {
+  const r = session.r;
+  $('#word-count').textContent = String(r.found.length);
+  const list = $('#word-list');
+  if (!r.found.length) { list.replaceChildren(h('p', 'bk-empty', 'Cari perkataan pertama anda.')); return; }
+  list.replaceChildren(...r.found.map(({ word, points }) => {
+    const chip = h('span', `bk-chip${word === r.longest && word.length >= 4 ? ' longest' : ''}${word === newest ? ' new' : ''}`);
+    chip.append(h('b', null, word), h('small', null, `+${points}`));
+    return chip;
+  }));
+  list.scrollTop = 0;
+}
+
+// The word being traced, its line, and the preview above the board.
+function renderPath() {
+  const s = session;
+  const path = s.path;
+  tiles.forEach((t, i) => {
+    const k = path.indexOf(i);
+    t.classList.toggle('on', k >= 0);
+    t.classList.toggle('head', k >= 0 && k === path.length - 1);
+    t.setAttribute('aria-pressed', String(k >= 0));
+  });
+  drawLine();
+  const pill = $('#preview');
+  const word = $('#preview-word');
+  const pts = $('#preview-pts');
+  delete pill.dataset.state;
+  if (!path.length) {
+    word.textContent = s.input === 'ketik' ? 'KETIK HURUF' : 'LERET HURUF';
+    pill.dataset.state = 'idle';
+    pts.hidden = true;
+    return;
+  }
+  const w = wordOf(s.r, path);
+  word.textContent = w;
+  pts.hidden = w.length < 3;
+  if (s.r.foundSet.has(w)) { pill.dataset.state = 'dup'; pts.textContent = 'Sudah ada'; } else if (w.length >= 3 && s.r.dict.isWord(w)) { pill.dataset.state = 'ok'; pts.textContent = `+${wordScore(w.length)}`; } else pts.textContent = `${wordScore(w.length)} mata`;
+}
+
+function drawLine() {
+  const path = session?.path ?? [];
+  const box = $('#bk-board').getBoundingClientRect();
+  const pts = path.length < 2 ? '' : path.map((i) => {
+    const r = tiles[i].getBoundingClientRect();
+    return `${(r.left - box.left + r.width / 2).toFixed(1)},${(r.top - box.top + r.height / 2).toFixed(1)}`;
+  }).join(' ');
+  $('#bk-line-core').setAttribute('points', pts);
+  $('#bk-line-glow').setAttribute('points', pts);
+}
+
+/** Shows a message in the preview for a moment (ok, dup or bad), with a pop or a shake. */
+let flashTimer = 0;
+function flash(text, badge, kind) {
+  const pill = $('#preview');
+  $('#preview-word').textContent = text;
+  $('#preview-pts').hidden = !badge;
+  $('#preview-pts').textContent = badge ?? '';
+  pill.dataset.state = kind;
+  pill.classList.remove('pop', 'shake');
+  void pill.offsetWidth;
+  if (!reduceMotion()) pill.classList.add(kind === 'ok' ? 'pop' : 'shake');
+  announce(`${text} ${badge ?? ''}`);
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => { if (session && !session.path.length) renderPath(); }, 1400);
+}
+
+function announce(text) {
+  const el = $('#bk-sr');
+  el.textContent = '';
+  requestAnimationFrame(() => { el.textContent = text; });
+}
+
+function clearHint() { tiles.forEach((t) => t.classList.remove('hint', 'hint-start')); }
+
+function clearPath() {
+  if (!session) return;
+  session.path = [];
+  session.dragging = false;
+  session.pointer = null;
+  renderPath();
+}
+
+/** Sends the traced word: scores it, or says why not. */
+function send() {
+  const s = session;
+  if (!playing() || !s.path.length) return;
+  const path = s.path;
+  s.path = [];
+  renderPath();
+  if (path.length < 2) return; // a single tap while dragging is no try
+  const res = submit(s.r, path, Date.now());
+  if (res.result === 'short') { playSound('miss'); flash(`${res.word}: minimum 3 huruf`, null, 'bad'); renderStreak(); return; }
+  if (res.result === 'dup') { playSound('miss'); flash(res.word, 'Sudah ada', 'dup'); renderStreak(); return; }
+  if (res.result !== 'ok') { playSound('miss'); appsWargaHaptic('notification', 'warning'); flash(`${res.word}: tiada dalam kamus`, null, 'bad'); renderStreak(); return; }
+  playSound('word', res.word.length);
+  appsWargaHaptic('impact', 'light');
+  flash(res.word, `+${res.points}`, 'ok');
+  floatScore(res.points, res.word.length);
+  if (!reduceMotion()) for (const i of path) { tiles[i].classList.remove('pop'); void tiles[i].offsetWidth; tiles[i].classList.add('pop'); }
+  renderHud();
+  renderWords(res.word);
+  renderLeft();
+  saveDailyProgress();
+}
+
+function floatScore(points, len) {
+  if (reduceMotion()) return;
+  const tag = len >= 7 ? 'LUAR BIASA! ' : len >= 6 ? 'PADU! ' : len === 5 ? 'CANTIK! ' : '';
+  const el = h('span', 'bk-float', `${tag}+${points}`);
+  $('#floats').append(el);
+  setTimeout(() => el.remove(), 950);
+}
+
+// Dragging: press on a letter, slide through its neighbours, let go to send. Sliding back onto
+// the letter before takes the last one off. Past the first tile, a tile counts only inside its
+// inner circle (72% of its width), so diagonals don't catch the corners of their neighbours.
+function tileAt(x, y, inner) {
+  for (let i = 0; i < tiles.length; i++) {
+    const r = tiles[i].getBoundingClientRect();
+    if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
+    if (!inner) return i;
+    return Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2)) <= r.width * 0.36 ? i : -1;
+  }
+  return -1;
+}
+
+function onDown(e) {
+  const s = session;
+  if (!playing() || s.input !== 'leret' || s.dragging) return;
+  const hit = tileAt(e.clientX, e.clientY, false);
+  if (hit < 0) return;
+  e.preventDefault();
+  try { $('#bk-board').setPointerCapture(e.pointerId); } catch { /* not capturable */ }
+  unlockSound();
+  clearHint();
+  s.dragging = true;
+  s.pointer = e.pointerId;
+  s.path = [hit];
+  playSound('pop', 1);
+  renderPath();
+}
+
+function onMove(e) {
+  const s = session;
+  if (!s?.dragging || e.pointerId !== s.pointer || !playing()) return;
+  e.preventDefault();
+  const hit = tileAt(e.clientX, e.clientY, true);
+  if (hit < 0) return;
+  const path = s.path, last = path[path.length - 1];
+  if (hit === last) return;
+  if (path.length >= 2 && hit === path[path.length - 2]) path.pop();
+  else if (!path.includes(hit) && adjacent(last, hit)) path.push(hit);
+  else return;
+  playSound('pop', path.length);
+  renderPath();
+}
+
+function onUp(e) {
+  const s = session;
+  if (!s?.dragging || e.pointerId !== s.pointer) return;
+  s.dragging = false;
+  s.pointer = null;
+  if (playing()) send();
+  else clearPath();
+}
+
+/** Tapping (Ketik, or a keyboard): a neighbour adds, the last letter (or the one before) takes off. */
+function tapTile(i) {
+  const s = session;
+  if (!playing()) return;
+  const path = s.path;
+  if (path.length && path[path.length - 1] === i) path.pop();
+  else if (path.length >= 2 && path[path.length - 2] === i) path.pop();
+  else if (!path.includes(i) && (!path.length || adjacent(path[path.length - 1], i))) path.push(i);
+  else { playSound('miss'); flash('Pilih huruf bersebelahan', null, 'bad'); return; }
+  unlockSound();
+  clearHint();
+  playSound('pop', path.length);
+  renderPath();
+}
+
+function setInput(mode) {
+  if (!session) return;
+  session.input = mode;
+  clearPath();
+  $('#tap-actions').hidden = mode !== 'ketik';
+}
+
+function doShuffle() {
+  const s = session;
+  if (!playing()) return;
+  clearPath();
+  clearHint();
+  shuffleRound(s.r);
+  playSound('shuffle');
+  renderBoard(true);
+  flash('Huruf dikocok!', null, 'dup');
+}
+
+function doHint() {
+  const s = session;
+  if (!playing()) return;
+  const left = s.r.hintsLeft;
+  const hnt = hint(s.r);
+  if (!hnt) {
+    playSound('miss');
+    flash(left <= 0 ? 'Petunjuk habis' : 'Cuba Kocok huruf!', null, 'dup');
+    return;
+  }
+  clearPath();
+  clearHint();
+  hnt.path.slice(0, 3).forEach((cell, k) => tiles[cell].classList.add('hint', ...(k === 0 ? ['hint-start'] : [])));
+  playSound('pop', 5);
+  flash(`Cuba: ${hnt.word.slice(0, 2)}${'•'.repeat(hnt.word.length - 2)}`, `+${wordScore(hnt.word.length)}`, 'ok');
+  renderHud();
+}
+
+// ---------- the end of a round ----------
+
+const REASON = {
+  time: 'Masa tamat!',
+  quit: 'Anda keluar sebelum masa tamat.',
+  closed: 'Permainan ditutup sebelum tamat. Cubaan hari ini dikira dengan markah setakat itu.',
+};
+
+/** What the result screen and the board need from a round. */
+function resultOf(r, seconds, reason) {
+  return { ...summary(r), seconds, roundSeconds: r.seconds, daily: r.daily, date: r.daily ? r.date ?? null : null, reason };
+}
+
+/** Keeps a finished round: stats, today's Cabaran Harian, Arked Warga's progress, the board. */
+function record(result) {
+  lastResult = { ...result, submit: { status: 'pending' } };
+  const t = stats();
+  t.played++;
+  t.best = Math.max(t.best, result.points);
+  t.mostWords = Math.max(t.mostWords, result.count);
+  storeSet(K.stats, t);
+  if (result.daily) {
+    const date = todayKL();
+    storeSet(K.daily, { date, status: 'done', result });
+    recordProgress({ date, status: 'done', won: true, score: result.points });
+  }
+  submitResult(lastResult);
+}
+
+function finish(reason, { navigate = true } = {}) {
+  const s = session;
+  if (!s) return;
+  const seconds = playedSeconds();
+  end(s.r);
+  clearInterval(s.timer);
+  if ($('#dlg-leave').open) $('#dlg-leave').close();
+  record(resultOf(s.r, seconds, reason));
+  if (navigate) {
+    playSound('end');
+    appsWargaHaptic('notification', 'success');
+  }
+  stopRound();
+  if (navigate) go('tamat', { replace: true });
+}
+
+function chips(box, items, empty) {
+  if (!items.length) { box.replaceChildren(h('p', 'bk-empty', empty)); return; }
+  box.replaceChildren(...items.map(({ word, points }) => {
+    const c = h('span', 'bk-chip');
+    c.append(h('b', null, word), h('small', null, `+${points}`));
+    return c;
+  }));
+}
+
+function renderResult() {
+  const r = lastResult;
+  show('result');
+  $('#res-title').textContent = r.daily ? 'Cabaran Harian' : r.stars === 3 ? 'Jaguh kata!' : 'Syabas!';
+  const next = (Math.min(3, r.stars) + 1) * STAR_STEP;
+  $('#res-detail').textContent = r.reason === 'time'
+    ? (r.stars === 3 ? '15 kata atau lebih! Tiga bintang milik anda.' : `${r.count} kata ditemui. ${next - r.count} kata lagi untuk bintang seterusnya.`)
+    : REASON[r.reason] ?? '';
+  paintStars($('#res-stars'), r.stars);
+  $('#res-score').textContent = number(r.points);
+  $('#res-count').textContent = number(r.count);
+  $('#res-longest').textContent = r.longest || '–';
+  $('#res-combo').textContent = number(r.bestCombo);
+  chips($('#res-words'), r.words ?? [], 'Tiada perkataan dibina pada pusingan ini.');
+  chips($('#res-missed'), r.missed ?? [], 'Luar biasa! Anda menjumpai semua perkataan di papan.');
+  $('#res-time').textContent = `${r.daily ? 'Cabaran Harian' : 'Main Bebas'} · ${lb.formatDuration(r.seconds)}`;
+  $('#res-again').textContent = r.daily ? 'Main Bebas' : 'Main Lagi';
+  renderSubmit();
+}
+
+function renderSubmit() {
+  if (!lastResult || document.body.dataset.screen !== 'result') return;
+  const r = lastResult, box = $('#res-submit');
+  box.replaceChildren();
+  box.className = 'res-submit';
+  const st = r.submit?.status ?? 'done';
+  box.textContent = st === 'offline' ? 'Papan markah belum dikonfigurasi. Markah disimpan dalam peranti ini sahaja.'
+    : st === 'sending' || st === 'pending' ? 'Menghantar markah…'
+      : st === 'done' ? 'Markah direkodkan.'
+        : st === 'dup' ? 'Markah Cabaran Harian anda sudah direkodkan hari ini.'
+          : st === 'saved' ? 'Keputusan Cabaran Harian anda hari ini.'
+            : `Gagal menghantar: ${r.submit.message}`;
+  if (st === 'done' || st === 'dup') box.classList.add('ok');
+  if (st === 'error') {
+    box.classList.add('err');
+    const retry = h('button', 'btn btn-link', 'Cuba semula');
+    retry.type = 'button';
+    retry.addEventListener('click', () => submitResult(r));
+    box.append(retry);
+  }
+}
+
+async function submitResult(r) {
+  if (r.sending) return;
+  const profile = loadProfile();
+  if (!profile || !lb.boardsConfigured()) { r.submit = { status: 'offline' }; renderSubmit(); return; }
+  r.sending = true;
+  r.submit = { status: 'sending' };
+  renderSubmit();
+  try {
+    // Cabaran Harian goes with the daily mark and its own day, so the database takes only one a
+    // player a day (game contract: arked_record's p_daily).
+    await lb.recordRound({ game: GAME_ID, profile, points: r.points, seconds: r.seconds, daily: Boolean(r.daily), date: (r.daily && r.date) || todayKL() });
+    r.submit = { status: 'done' };
+  } catch (err) {
+    r.submit = err.code === '23505' ? { status: 'dup' }
+      : { status: 'error', message: err.code === '54000' ? 'Terlalu cepat. Tunggu sebentar.' : err.message };
+  } finally {
+    r.sending = false;
+    if (lastResult === r) renderSubmit();
+  }
+}
+
+// ---------- leaderboard ----------
+
+function openBoard() { show('board'); board.open(); } // shared/board.js: always opens on Hari Ini
+
+// ---------- wiring ----------
+
+function init() {
+  initFromArked();
+  initAppsWarga();
+  initProfile();
+  const help = () => $('#dlg-help').showModal();
+  $('#btn-help').addEventListener('click', help);
+  $('#help-close').addEventListener('click', () => $('#dlg-help').close());
+  $('#btn-hub').addEventListener('click', backToArked);
+  $('#btn-close-app').addEventListener('click', closeMiniApp);
+  $('#btn-version').addEventListener('click', () => { $('#btn-version').disabled = true; toast('Memuat semula…'); hardReload(); });
+
+  for (const b of document.querySelectorAll('[data-time]')) b.addEventListener('click', () => saveSetting('seconds', Number(b.dataset.time)));
+  for (const b of document.querySelectorAll('[data-input]')) b.addEventListener('click', () => saveSetting('input', b.dataset.input));
+  $('#set-sound').addEventListener('click', () => { saveSetting('sound', !settings().sound); unlockSound(); playSound('pop', 5); });
+
+  $('#btn-daily').addEventListener('click', () => go('harian'));
+  $('#btn-free').addEventListener('click', () => go('bebas'));
+  $('#btn-board').addEventListener('click', () => go('papan'));
+  $('#btn-quit').addEventListener('click', quitRound);
+  $('#btn-pause').addEventListener('click', () => (session?.paused ? resume() : pause()));
+  $('#overlay-resume').addEventListener('click', resume);
+  $('#leave-stay').addEventListener('click', () => $('#dlg-leave').close());
+  $('#leave-go').addEventListener('click', confirmLeaveDaily);
+  $('#res-home').addEventListener('click', () => go(''));
+  $('#res-again').addEventListener('click', () => go('bebas', { replace: true }));
+  $('#res-board').addEventListener('click', () => go('papan'));
+  $('#btn-board-back').addEventListener('click', () => go(''));
+
+  // The board: drag (Leret), or tap and send (Ketik). A keyboard's Enter or Space on a tile
+  // (a click with no pointer) taps it, whichever is set.
+  const boardEl = $('#bk-board');
+  boardEl.addEventListener('pointerdown', onDown);
+  window.addEventListener('pointermove', onMove, { passive: false });
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', (e) => { if (session && e.pointerId === session.pointer) clearPath(); });
+  boardEl.addEventListener('contextmenu', (e) => e.preventDefault());
+  $('#bk-grid').addEventListener('click', (e) => {
+    const t = e.target.closest('[data-index]');
+    if (!t || !session) return;
+    if (session.input === 'ketik' || e.detail === 0) tapTile(Number(t.dataset.index));
+  });
+  $('#bk-grid').addEventListener('keydown', (e) => {
+    if (!session) return;
+    if (e.key === 'Enter' && session.path.length >= 2 && e.target.dataset.index && session.path.at(-1) === Number(e.target.dataset.index)) { e.preventDefault(); send(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); clearPath(); return; }
+    const delta = { ArrowUp: -SIZE, ArrowDown: SIZE, ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    const i = Number(e.target.dataset.index);
+    if (delta && Number.isInteger(i) && i + delta >= 0 && i + delta < CELLS) { e.preventDefault(); tiles[i + delta].focus(); }
+  });
+  $('#btn-clear').addEventListener('click', clearPath);
+  $('#btn-send').addEventListener('click', send);
+  $('#btn-shuffle').addEventListener('click', doShuffle);
+  $('#btn-hint').addEventListener('click', doHint);
+
+  // Main Bebas pauses when the player looks away: the page is hidden, or AppsWarga goes to the background.
+  document.addEventListener('visibilitychange', () => document.hidden && pause());
+  window.addEventListener('appswargaDeactivated', pause);
+  window.addEventListener('resize', () => { if (session?.path.length >= 2) drawLine(); });
+  window.addEventListener('hashchange', route);
+  settleClosedDaily();
+  if (!storeGet(K.seenHelp, false)) {
+    storeSet(K.seenHelp, true);
+    help();
+  }
+  route();
+  requestAnimationFrame(() => notifyAppReady());
+}
+
+init();

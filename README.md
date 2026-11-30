@@ -18,6 +18,7 @@ AppsWarga app (hub repo: `nullifye/arcade`). Static site on GitHub Pages, no bui
 | Congak Matematik (mental arithmetic on a blackboard) | [`congak/`](congak/) | https://nullifye.github.io/warga-games/congak/ |
 | Letup-Letup (falling-stack match-3 with campus birds) | [`letup-letup/`](letup-letup/) | https://nullifye.github.io/warga-games/letup-letup/ |
 | Jalan (troll platformer: random tricks, 10 levels) | [`jalan/`](jalan/) | https://nullifye.github.io/warga-games/jalan/ |
+| Bina Kata (trace Malay words on a 4×4 board) | [`bina-kata/`](bina-kata/) | https://nullifye.github.io/warga-games/bina-kata/ |
 
 The site root redirects to the hub. Each game shows its version at the bottom of its home
 screen (tap it for a fresh reload); bump it when the game changes.
@@ -114,6 +115,7 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 | Congak Matematik | 8,000 | 150 |
 | Letup-Letup | 50,000 | 300 |
 | Jalan | 60,000 | 200 |
+| Bina Kata | 6,000 | 150 |
 
 ## Teka Kata
 
@@ -550,3 +552,27 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
 - Rules in `jalan/js/road.js` (fixed 1/60 s steps) and the levels in `jalan/js/gen.js`, both
   unit-tested: random early levels are solved by a search, keys lie where they can be reached.
   On localhost, `?tahap=5` starts at level 5 (such runs aren't recorded).
+
+## Bina Kata
+
+- A 4×4 board of letters: trace adjacent ones (diagonals too, each tile once a word) to make
+  Malay words of 3 letters or more before the time runs out. **Leret** (drag, let go to send) or
+  **Ketik** (tap the letters, then Hantar kata); sliding or tapping back onto the letter before
+  takes the last one off. Arrow keys move between tiles, Enter or Space picks, Escape clears.
+- **Cabaran Harian**: the same board for everyone that day (seeded by the date), one 90-second
+  try; leaving early ends it with the score so far, and its clock keeps running. **Main Bebas**:
+  a new board each time, 60, 90 or 120 seconds; it pauses (Rehat) when the page is hidden.
+- Points: 3 letters 10, 4 → 25, 5 → 50, 6 → 90, 7 → 140, 8 → 200, then +60 a letter. Stars at 5,
+  10 and 15 words. Words within 10 s of each other make a streak (rentetan), shown but not
+  scored. **Kocok** shuffles the same letters (keeping the words found); **Petunjuk** (3 a round)
+  lights the first three letters of one of the longest words left. A round is capped at 6,000.
+- The word list (`bina-kata/js/words.js`, about 8,000 roots) also counts the common affixed forms
+  (se-, di-, ke-, ber-, ter-, meN-/peN- by DBP's rules, -an, -kan, -i, -nya, -lah, -ku, -mu) in
+  `dictionary.js`. Crude and offensive roots are left out. **The list and the generated affixed
+  forms are a draft (some forms, e.g. INDERAAN, aren't real words): have them reviewed before
+  launch.**
+- New boards plant up to three everyday words (5–7 letters) and fill the rest to a Malay letter
+  mix; of 15 tries the richest board is kept (at least 30 words on every tested seed). The result
+  shows the words found and the 12 longest ones missed. Synthesised sounds with a **Bunyi** switch.
+- Rules, board generation, the solver and the score are in `bina-kata/js/rules.js`, the
+  dictionary in `dictionary.js` (both unit-tested). Based on `bina_kata_improved.html`.
