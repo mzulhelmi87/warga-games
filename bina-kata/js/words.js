@@ -93,7 +93,7 @@ cunam cunda cungap cungkil cungkup cupak cuping cupu curah curai curam curang cu
 daba dabik dabus dada dadah dadak dadar dadih dadu daerah dafah daftar daga dagang daging dagu
 dahaga dahak dahan dahi dahulu dai daif daim daing dajal daka dakap daki daksina daku dakwa dakwah
 dakwat dala dalal dalam dalang dalih dalil dam damai damak daman damar damba dambin dampar dampil
-damping dampit dan dana danau dandan dandang dandi dangai dangau dangkal dangkap danguk dani dansa
+damping dampit dana danau dandan dandang dandi dangai dangau dangkal dangkap danguk dani dansa
 danta dapat dapra dapur dara darab darah darai darat dari daripada darjah darjat darma darurat
 dasar dasi dastur data datang datar dataran datu datuk datung daulat daun daur dawai dawat daya
 dayak dayang dayu dayung debar debik debu debung debunga dedah dedai dedak dedalu dedap dedar
@@ -148,12 +148,12 @@ gugup gugur gugus gula gulai gulali guli guling gulita gulung gumal gumam gumbir
 gundah gundal gundik gundu gunduk guni gunjai gunjing guntang gunting guntur gunung gurah guram
 gurau guri gurindam guris guru guruh gurun gusar gusi gusti gusur gutik
 haba habis habuan habuk habur had hadam hadang hadap hadiah hadir hadis hadrah hafal hafaz hai
-haid hairan haiwan hajah hajat haji hak haka hakam hakikat hakiki hakim hakis hal hala halaju
-halal halaman halang halau halba halia halilintar halimun haloba haluan halus halwa hama hamba
-hambar hambung hambur hamil hampa hampang hampar hampir hamput hamun hamzah hancing hancur handai
-handal handuk hangat hangguk hangit hangus hantam hantar hantu hanya hanyir hanyut hapak hapus
-haram harap harga hari harimau harkat harmoni harta haru harum harung harus hasad hasil hasrat
-hasta hasut hati hatur haus hawa hawar hayat hayati hayun hebah hebat heboh hegeh hela helah helai
+haid hairan haiwan hajah hajat haji hak haka hakam hakikat hakiki hakim hakis hala halaju halal
+halaman halang halau halba halia halilintar halimun haloba haluan halus halwa hama hamba hambar
+hambung hambur hamil hampa hampang hampar hampir hamput hamun hamzah hancing hancur handai handal
+handuk hangat hangguk hangit hangus hantam hantar hantu hanya hanyir hanyut hapak hapus haram
+harap harga hari harimau harkat harmoni harta haru harum harung harus hasad hasil hasrat hasta
+hasut hati hatur haus hawa hawar hayat hayati hayun hebah hebat heboh hegeh hela helah helai
 helang helat helikopter hemah hemat hembus hempap hempas hempedu hempuk hendak hening hentak
 hentam henti henyak herba herdik heret herot hias hiaskan hiba hibur hidang hidap hidayah hidrat
 hidrogen hidu hidung hidup hijau hijrah hikayat hikmah hikmat hilang hilap hilir himbau himpang
@@ -231,40 +231,40 @@ kepit kepiting kepoh kepok kepompong kepuk kepul kepung kera kerabat kerabu kera
 keradak kerah kerai kerajang kerak kerakal kerakap keramat kerambit keramik kerampang keran kerana
 keranda kerang kerangka kerani keranjang keranjat kerap kerapak keras kerasan kerat keraton
 kerawai kerawang kerawat kerbau kerbuk kercing kerdak kerdil kerdip kerduk kerepek kerepot keret
-kereta keretapi keretek keri keriak keriang keriat keriau kerik kerikil kering kerinjal kerinting
-keriput keris kerisi kerisik keriting kerja kerjang kerjaya kerkah kerkau kerlap kerling kerlip
-kermak kernyam kernying kerobek keroh kerok kerompong keroncong kerongkong kerongsang kerontang
-keropok keropos keroyok kerpak kerpas kersang kersik kertak kertang kertap kertas kertik kertup
-keruan kerubung keruh keruit keruk kerul kerumit kerumun kerung keruntung kerupuk kerusi kerut
-kerutu kes kesah kesal kesan kesang kesat kesatria kesek kesel kesembilan kesepuluh keset kesiap
-kesimbukan kesinai kesip kesot kesturi kesumat kesumba kesup ketagih ketak ketam ketambak ketan
-ketang ketap ketapang ketar ketat ketawa ketayap ketegar ketek ketel ketela keteng ketengah keti
-ketiak ketial ketiap ketiga ketika ketil ketimbang keting ketip ketis ketitir ketua ketuban
-ketuhar ketujuh ketuk ketul ketumbar ketupat ketur keturunan khabar khadam khairat khalifah khalik
-khalwat khamis khas khasiat khat khatam khatib khatulistiwa khayal khazanah khianat khidmat khilaf
-khuatir khunsa khurafat khusus khusyuk kiah kiai kial kiam kiamat kiambang kian kiap kiar kias
-kibar kibas kiblat kicak kicap kicau kida kidal kidung kifayah kijang kikik kikil kikir kikis
-kilah kilai kilan kilang kilap kilar kilas kilat kilau kili kilik kilo kimia kimkha kimpa kimpul
-kimput kincah kincir kincit kincup kindang kini kipan kipas kira kirai kirana kiri kirim kirip
-kiris kisa kisah kisar kisi kisut kita kitab kitar kitik kiting kiub kiwi klasik klinik kobar
-kobis koboi kobok kobol kocak kocek koci kocok kocong kod kodek kodi kodok kohong kohort koir koja
-kojol kokain koko kokok kokol kokong kokot kolah kolak kolam kolang koleh kolej kolek koleksi
-kolera kolok kolong kolot koma koman komandan komando komang komat komedi komen komeng komersial
-komik komisen komiti kompak kompang kompas komplot komponen kompos komputer komunis komuniti
-komuter konco kondang konde kondominium konduktor koneksi konfigurasi konflik kongkang kongkong
-kongsi konon konotasi konsep konsert konsonan konstabel konsul kontan kontang konteks kontena
-kontingen kontra kontrak kontras kontrol kontur konvoi konvokesyen konyol konyong kopak kopek
-koper koperasi kopi kopiah kopok kopra kopral koran korban korek koreng koret koridor kornea
-kornet korok korup kos kosa kosak kosmos kosong kot kota kotai kotak kotek koteng kotes kotor
-koyak koyam koyan koyok kredit kriket kuah kuak kual kuala kuali kualiti kuang kuap kuar kuarantin
-kuarters kuasa kuat kuayah kuba kubah kubang kubik kubis kubit kubu kubur kucing kuda kudap kudis
-kudrat kudu kudung kudup kudus kueh kuetiau kuih kuil kuini kuinin kuis kuit kuiz kujur kujut kuku
-kukuh kukup kukur kukus kulai kulat kuli kuliah kulit kulum kulup kulur kumai kumal kuman
-kumandang kumar kumat kumbah kumbang kumbik kumbu kumbuh kumis kumpai kumpal kumpar kumpul kumuh
-kumur kumut kunang kunani kunca kunci kuncit kuncup kundai kundang kundur kungfu kungkung kuning
-kunjung kuno kuntau kuntul kuntum kunut kunyah kunyit kupang kupas kupil kuping kupon kupu kura
-kurai kuram kurang kurap kuras kurau kurik kurikulum kurma kurnia kursus kurun kurung kurus kus
-kusal kusam kusir kusta kusut kutaha kutang kutik kutil kutip kutu kutub kutuk kuyup
+kereta keretek keri keriak keriang keriat keriau kerik kerikil kering kerinjal kerinting keriput
+keris kerisi kerisik keriting kerja kerjang kerjaya kerkah kerkau kerlap kerling kerlip kermak
+kernyam kernying kerobek keroh kerok kerompong keroncong kerongkong kerongsang kerontang keropok
+keropos keroyok kerpak kerpas kersang kersik kertak kertang kertap kertas kertik kertup keruan
+kerubung keruh keruit keruk kerul kerumit kerumun kerung keruntung kerupuk kerusi kerut kerutu kes
+kesah kesal kesan kesang kesat kesatria kesek kesel kesembilan kesepuluh keset kesiap kesimbukan
+kesinai kesip kesot kesturi kesumat kesumba kesup ketagih ketak ketam ketambak ketan ketang ketap
+ketapang ketar ketat ketawa ketayap ketegar ketek ketel ketela keteng ketengah keti ketiak ketial
+ketiap ketiga ketika ketil ketimbang keting ketip ketis ketitir ketua ketuban ketuhar ketujuh
+ketuk ketul ketumbar ketupat ketur keturunan khabar khadam khairat khalifah khalik khalwat khamis
+khas khasiat khat khatam khatib khatulistiwa khayal khazanah khianat khidmat khilaf khuatir khunsa
+khurafat khusus khusyuk kiah kiai kial kiam kiamat kiambang kian kiap kiar kias kibar kibas kiblat
+kicak kicap kicau kida kidal kidung kifayah kijang kikik kikil kikir kikis kilah kilai kilan
+kilang kilap kilar kilas kilat kilau kili kilik kilo kimia kimkha kimpa kimpul kimput kincah
+kincir kincit kincup kindang kini kipan kipas kira kirai kirana kiri kirim kirip kiris kisa kisah
+kisar kisi kisut kita kitab kitar kitik kiting kiub kiwi klasik klinik kobar koboi kobok kobol
+kocak kocek koci kocok kocong kod kodek kodi kodok kohong kohort koir koja kojol kokain koko kokok
+kokol kokong kokot kolah kolak kolam kolang koleh kolej kolek koleksi kolera kolok kolong kolot
+koma koman komandan komando komang komat komedi komen komeng komersial komik komisen komiti kompak
+kompang kompas komplot komponen kompos komputer komunis komuniti komuter konco kondang konde
+kondominium konduktor koneksi konfigurasi konflik kongkang kongkong kongsi konon konotasi konsep
+konsert konsonan konstabel konsul kontan kontang konteks kontena kontingen kontra kontrak kontras
+kontrol kontur konvoi konvokesyen konyol konyong kopak kopek koper koperasi kopi kopiah kopok
+kopra kopral koran korban korek koreng koret koridor kornea kornet korok korup kos kosa kosak
+kosmos kosong kot kota kotai kotak kotek koteng kotes kotor koyak koyam koyan koyok kredit kriket
+kuah kuak kual kuala kuali kualiti kuang kuap kuar kuarantin kuarters kuasa kuat kuayah kuba kubah
+kubang kubik kubis kubit kubu kubur kucing kuda kudap kudis kudrat kudu kudung kudup kudus kueh
+kuetiau kuih kuil kuini kuinin kuis kuit kuiz kujur kujut kuku kukuh kukup kukur kukus kulai kulat
+kuli kuliah kulit kulum kulup kulur kumai kumal kuman kumandang kumar kumat kumbah kumbang kumbik
+kumbu kumbuh kumis kumpai kumpal kumpar kumpul kumuh kumur kumut kunang kunani kunca kunci kuncit
+kuncup kundai kundang kundur kungfu kungkung kuning kunjung kuno kuntau kuntul kuntum kunut kunyah
+kunyit kupang kupas kupil kuping kupon kupu kura kurai kuram kurang kurap kuras kurau kurik
+kurikulum kurma kurnia kursus kurun kurung kurus kus kusal kusam kusir kusta kusut kutaha kutang
+kutik kutil kutip kutu kutub kutuk kuyup
 laba labah laban labang labi labu labuh labun labur lacak laci lacur lada ladam ladan ladang ladas
 laden ladi lading lafaz laga lagak lagang lagi lagu lagun lahak lahan lahang lahar lahat lahir
 laici laik lain lajak lajang laju lajur laka lakab lakar laki laknat lakon laksa laksamana laksana
@@ -280,11 +280,11 @@ lapis lapor lapuk lapun lapur lara larah larak laram larang larap laras larat la
 larung larut lasa lasah lasak lasam lasi lastik lasykar lata latah latak latam latih latis latuk
 lauh lauk laung laut lautan lawa lawah lawak lawan lawang lawas lawat lawi layah layak layam layan
 layang layar layu layuh layur lazat lazim lebah lebai lebak lebam leban lebang lebar lebas lebat
-lebih lebir lebu lebuh lebuhraya lebuk lebun lebur leceh lecek lecer lecet lecit lecok lecuh lecup
-lecur lecut ledak ledang leding leduk lega legam legap legar legasi legat legenda leger legih
-legum legung leha leher leja lejar lejit leka lekak lekang lekap lekar lekas lekat lekeh lekit
-lekok lekuk lekum lekung lela lelabi lelah lelak lelaki lelang lelap lelar lelas lelatu lelawi
-leleh lelemak lelepah leler lelong leluasa lelucon leluhur lelumba lemah lemak leman lemang lemas
+lebih lebir lebu lebuh lebuk lebun lebur leceh lecek lecer lecet lecit lecok lecuh lecup lecur
+lecut ledak ledang leding leduk lega legam legap legar legasi legat legenda leger legih legum
+legung leha leher leja lejar lejit leka lekak lekang lekap lekar lekas lekat lekeh lekit lekok
+lekuk lekum lekung lela lelabi lelah lelak lelaki lelang lelap lelar lelas lelatu lelawi leleh
+lelemak lelepah leler lelong leluasa lelucon leluhur lelumba lemah lemak leman lemang lemas
 lembaga lembah lembai lembam lembang lembap lembar lembayung lembega lembik lembing lembu lembung
 lembut lempai lempang lempar lempeng lempoyang lempuk lempung lempur lemukut lena lenang lencana
 lencong lendat lendir lendit lendung lendut lenga lengah lengan lengang lengar lengas lengat
@@ -321,7 +321,7 @@ manikam manila manis manja manjakani manjang manjung manjur mansuh mantap mantik
 manzil map mara marah marak maraton marbahaya marga marhaban marhaen mari marikh marin marjerin
 markah markas market marmar martabak martabat maru maruah masa masai masak masakan masalah masam
 masih masin masing masjid maskapai maskat maskot maslahat masnavi massa masuk masyarakat masygul
-masyhur mata matahari matan matang matematik mati matlamat matra matrik matrikulasi maut mawa
+masyhur mata matahari matan matang matematik mati matlamat matra matriks matrikulasi maut mawa
 mawar mawas maya mayam mayang mayapada mayat mayung mazhab mazmur mazu mebel medali medan media
 medik medu mega megah megat meja mejar mekar mela melaka melarat melati melawat melayu meleset
 melodi melompat melukut melulu melur memandu memang memanjat memar membongkok memek memerang
@@ -367,50 +367,49 @@ pangkalan pangkas pangkat pangking pangku panglima pangsa pangsi panik panir pan
 panjar panjat panji panjut pantai pantak pantang pantas pantau pantik pantul pantun papa papah
 papak papan papar papas para parabola paracetamol parah parak param parang parap paras parasit
 parau pari paria parit parlimen parodi parok paron parti paru paruh paruk parut pas pasa pasak
-pasang pasar pasaraya pasif pasir pasport pasrah pasti pasu pasuk pasukan pasung patah patam
-patang paten pati patik patin pating patuh patuk patung patut pauh pauk paun paung paus paut
-pawagam paya payah payang payau payu payung pecah pecal pecat pecok pecut peda pedagogi pedah
-pedal pedalaman pedang pedap pedar pedas pedati pedih pedoman peduli pegaga pegal pegang pegawai
-peguam pegun pejabat pejal pejam pejuang peka pekak pekakas pekan pekap pekasam pekat pekerja
-pekerti pekik peking pekung pela pelabur pelaga pelajar pelak pelakon pelamin pelampung pelan
-pelana pelancong pelangi pelantar pelanting pelat pelata pelawa pelayan pelbagai pelebaya pelecok
-pelekat pelekuh pelepah pelesit pelihara pelik pelipis pelir pelita pelitup pelitur peluh peluk
-pelukis pelung pelupuk peluru pelusuk pemadam pemain pemali pemandu pembaris pembesar pemburu
-pemimpin pemuda pemudi pemurah pen pena penaga penalti penang penat penawar pencak pencar pencen
-pencetak pencil pencuk pencuri pendakwah pendam pendapat pendek pendekar pendeta pending pendingin
-pendita pendua penduduk pengajar pengalaman pengantin pengaruh pengat pengawal pengecas pengeras
-pengerusi penggal penggawa penghulu pengkar pengkor pengsan peniaga pening peniti penjaja penjara
-penjuru pensel pensyarah penuh penulis penyanyi penyapu penyek penyengat penyet penyu pepah pepak
-pepat pepatah pepaya pepejal peperiksaan pepet pera perabung perada perah perahu perai perak peram
-peran peranan perang perangai peranggu perangkap perangsang peranjat perap peras perasan perawan
-perca percaya percik percuma perdana perdu pereh perekat perempuan perenggan perenyuk peres
-peretel pergi pergolakan peri peria peribadi peribahasa perigi perih perihal periksa perilaku
-perindu perintah perisai peristiwa periuk perjak perkakas perkara perkasa perkataan perkosa
-perlahan perlu perlukan permai permaidani permaisuri permata permatang permisi permohonan
-permukaan permulaan pernah perniagaan peroi peronyok perosok perpaduan perpustakaan persada
-persatuan persegi persen persis pertama pertandingan pertemuan pertengahan pertolongan pertubuhan
-pertukaran perut perwira pesa pesak pesakit pesan pesat pesawat pesek pesengketaan pesiar pesimis
-pesisir pesona pesong pesta pestaka pesuk peta petah petai petak petaka petala petaling petang
-petani peti petik petir petis petola petrol petua petunjuk piagam piala pialang pialing piama
-pianggang pianggu pianika piano piatu piawai picagari picik picit pidato pihak pijak pijar pikat
-piket piknik pikul pikun pil pilah pilih pilin pilis pilot pilu pimpin pinak pinang pincang pincuk
-pindah pindang pinding pinga pingat pinggan pinggang pinggir pinggul pingit pingpong pinjam pinta
-pintal pintar pintas pintu pipi pipih pipis pipit pirai piramid piring piru pisah pisang pisau
-pita pitam pitis piut piutang plag plaster plastik plat plaza pocong podak podium pohon pojok
-pokah pokai poket pokok pokta pola polan polang polemik poli poliklinik polis polisi politik polok
-polong polos pomade pompa pondok pondong pongah ponggok pongkes pongsu ponok ponteng pontianak
-popia popular porak pori porok porsi porta portal porter pos poskad posmen poster potong potret
-prahara prajurit praktikal praktis pramugara pramugari prasangka prasarana prasasti pravacana
-prebet predikat preman premi premium presiden prestasi pribumi prihatin prima primadona primer
-primitif prinsip prioriti prisma produk produksi profesion profesor profil program projek
-proklamasi prolog promosi promotor prop propaganda prosedur proses prospek protein protes protokol
-prototaip provokasi puaka puan puas puasa pucat pucuk pucung pudar pudi puding pugar puisi puja
-pujangga puji pujuk pujut pukah pukal pukang pukat pukau pukul pula pulai pulang pulas pulasan
-pulau pulih pulihara pulpa puluh pulun pulur pulut pun punah punai punat punca puncak pundak pundi
-punggah punggal pungguk punggung punggur pungut punjung puntal puntianak puntir puntung punya pupu
-pupuk pupur pupus puput pura purba purbakala puri purnama puru puruk purun pusaka pusara pusat
-pusing pusingan puspa puspawarna pustaka putar putat putera puteri putih putik puting putu putus
-puyuh puyut
+pasang pasar pasif pasir pasport pasrah pasti pasu pasuk pasukan pasung patah patam patang paten
+pati patik patin pating patuh patuk patung patut pauh pauk paun paung paus paut pawagam paya payah
+payang payau payu payung pecah pecal pecat pecok pecut peda pedagogi pedah pedal pedalaman pedang
+pedap pedar pedas pedati pedih pedoman peduli pegaga pegal pegang pegawai peguam pegun pejabat
+pejal pejam pejuang peka pekak pekakas pekan pekap pekasam pekat pekerja pekerti pekik peking
+pekung pela pelabur pelaga pelajar pelak pelakon pelamin pelampung pelan pelana pelancong pelangi
+pelantar pelanting pelat pelata pelawa pelayan pelbagai pelebaya pelecok pelekat pelekuh pelepah
+pelesit pelihara pelik pelipis pelir pelita pelitup pelitur peluh peluk pelukis pelung pelupuk
+peluru pelusuk pemadam pemain pemali pemandu pembaris pembesar pemburu pemimpin pemuda pemudi
+pemurah pen pena penaga penalti penang penat penawar pencak pencar pencen pencetak pencil pencuk
+pencuri pendakwah pendam pendapat pendek pendekar pendeta pending pendingin pendita pendua
+penduduk pengajar pengalaman pengantin pengaruh pengat pengawal pengecas pengeras pengerusi
+penggal penggawa penghulu pengkar pengkor pengsan peniaga pening peniti penjaja penjara penjuru
+pensel pensyarah penuh penulis penyanyi penyapu penyek penyengat penyet penyu pepah pepak pepat
+pepatah pepaya pepejal peperiksaan pepet pera perabung perada perah perahu perai perak peram peran
+peranan perang perangai peranggu perangkap perangsang peranjat perap peras perasan perawan perca
+percaya percik percuma perdana perdu pereh perekat perempuan perenggan perenyuk peres peretel
+pergi pergolakan peri peria peribadi peribahasa perigi perih perihal periksa perilaku perindu
+perintah perisai peristiwa periuk perjak perkakas perkara perkasa perkataan perkosa perlahan perlu
+perlukan permai permaidani permaisuri permata permatang permisi permohonan permukaan permulaan
+pernah perniagaan peroi peronyok perosok perpaduan perpustakaan persada persatuan persegi persen
+persis pertama pertandingan pertemuan pertengahan pertolongan pertubuhan pertukaran perut perwira
+pesa pesak pesakit pesan pesat pesawat pesek pesengketaan pesiar pesimis pesisir pesona pesong
+pesta pestaka pesuk peta petah petai petak petaka petala petaling petang petani peti petik petir
+petis petola petrol petua petunjuk piagam piala pialang pialing piama pianggang pianggu pianika
+piano piatu piawai picagari picik picit pidato pihak pijak pijar pikat piket piknik pikul pikun
+pil pilah pilih pilin pilis pilot pilu pimpin pinak pinang pincang pincuk pindah pindang pinding
+pinga pingat pinggan pinggang pinggir pinggul pingit pingpong pinjam pinta pintal pintar pintas
+pintu pipi pipih pipis pipit pirai piramid piring piru pisah pisang pisau pita pitam pitis piut
+piutang plag plaster plastik plat plaza pocong podak podium pohon pojok pokah pokai poket pokok
+pokta pola polan polang polemik poli poliklinik polis polisi politik polok polong polos pomade
+pompa pondok pondong pongah ponggok pongkes pongsu ponok ponteng pontianak popia popular porak
+pori porok porsi porta portal porter pos poskad posmen poster potong potret prahara prajurit
+praktikal praktis pramugara pramugari prasangka prasarana prasasti pravacana prebet predikat
+preman premi premium presiden prestasi pribumi prihatin prima primadona primer primitif prinsip
+prioriti prisma produk produksi profesion profesor profil program projek proklamasi prolog promosi
+promotor prop propaganda prosedur proses prospek protein protes protokol prototaip provokasi puaka
+puan puas puasa pucat pucuk pucung pudar pudi puding pugar puisi puja pujangga puji pujuk pujut
+pukah pukal pukang pukat pukau pukul pula pulai pulang pulas pulasan pulau pulih pulihara pulpa
+puluh pulun pulur pulut pun punah punai punat punca puncak pundak pundi punggah punggal pungguk
+punggung punggur pungut punjung puntal puntianak puntir puntung punya pupu pupuk pupur pupus puput
+pura purba purbakala puri purnama puru puruk purun pusaka pusara pusat pusing pusingan puspa
+puspawarna pustaka putar putat putera puteri putih putik puting putu putus puyuh puyut
 qada qadar qari qariah qiamullail qiblat quran
 raba rabak raban rabas rabi rabit rabu rabuk rabun rabung rabut racau racik racun radai radak
 radang radas raden radiasi radikal radio radis radium radius raga ragam ragang ragas ragbi ragi
