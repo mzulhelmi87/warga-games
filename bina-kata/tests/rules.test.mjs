@@ -39,6 +39,10 @@ test('everyday things count: bas, kucing, komputer, kantin…', () => {
   for (const w of ['bas', 'teksi', 'kucing', 'almari', 'komputer', 'pejabat', 'restoran', 'kantin', 'makmal', 'peperiksaan']) assert.ok(dict.isWord(w), w);
 });
 
+test('common words count: tempat, belajar, tulang, jurutera, biasiswa…', () => {
+  for (const w of ['dan', 'dengan', 'daripada', 'tempat', 'hak', 'belajar', 'tulang', 'minit', 'matematik', 'jurutera', 'biasiswa', 'jerebu']) assert.ok(dict.isWord(w), w);
+});
+
 test('affixed forms follow meN-: the first letter drops for p, t, k, s before a vowel', () => {
   assert.ok(affixedForms('PUKUL').includes('MEMUKUL'));
   assert.ok(affixedForms('TULIS').includes('MENULIS'));
