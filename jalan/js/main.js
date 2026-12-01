@@ -1,18 +1,22 @@
 // Jalan Pulang: screens, the game loop, controls, levels in a row, results and the board.
-// Nothing about a run is kept: each Main starts fresh, and only the final score is sent to the
-// leaderboard. Each try at a level picks its traps afresh, and after a death the section where the
+// Main Bebas keeps nothing about a run: each starts fresh, and only the final score is sent to
+// the leaderboard. Cabaran Harian gives everyone the same 10 levels that day (seeded by the
+// date), one try, kept on this phone (jalan.daily) and sent with the daily mark. Each try at a level picks its traps afresh, and after a death the section where the
 // player fell gets a different trick, so the road can't simply be learnt.
 import { parseLevel, createAttempt, step, levelPoints, DT, PLAYER } from './road.js';
-import { buildGround, rollTraps, sectionAt, LEVEL_COUNT } from './gen.js';
+import { buildGround, rollTraps, sectionAt, groupOf, LEVEL_COUNT } from './gen.js';
 import { createFx, burst, say, drawScene, setRunner, runnerColor } from './scene.js';
 import { setMuted, unlockSound, play as playSound } from './sound.js';
 import { initAppsWarga, appsWargaHaptic, appsWargaShare, closeMiniApp, notifyAppReady } from '../../shared/appswarga.js';
+import { initTouchButtons } from '../../shared/touch-buttons.js';
 import { initFromArked, backToArked, shareUrl } from '../../shared/arked-link.js';
 import { initProfile, loadProfile, withProfile } from '../../shared/profile.js';
 import { gameKey, readShared, writeShared } from '../../shared/shared-store.js';
 import * as lb from '../../shared/leaderboard.js';
 import { createBoard } from '../../shared/board.js';
 import { hardReload } from '../../shared/reload.js';
+import { mulberry32, hashString, todayKL } from '../../shared/rng.js';
+import { icon } from '../../shared/icons.js';
 
 const GAME_ID = 'jalan';
 const TITLE = 'Jalan Pulang';
@@ -46,6 +50,17 @@ const QUIPS = {
   batu: ['Batu golek!', 'Bergolek-golek!', 'Undur, undur!'],
 };
 export const LIVES = 3;
+const K = { daily: 'jalan.daily', taught: 'jalan.taught' };
+// A first-timer's hint, once ever, the first time a trick of that kind comes up.
+const FIRST_HINTS = {
+  lompat: 'Tekan lama LOMPAT untuk lompat lebih tinggi!',
+  balik: 'Buntu? Kadang-kadang kena undur dulu!',
+};
+
+function storeGet(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } }
+function storeSet(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* unavailable */ } }
+/** Today's Cabaran Harian on this phone: { date, status: 'playing'|'done', result }, or null. */
+const todaysDaily = () => { const d = storeGet(K.daily, null); return d?.date === todayKL() ? d : null; };
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 let soundOn = true; // for this visit only: nothing is saved
@@ -110,8 +125,8 @@ function go(path, replace = false) {
   route();
 }
 
-/** A run with points on the board: leaving it must not throw them away. */
-const atStake = () => Boolean(game && game.phase !== 'over' && game.score > 0);
+/** A run with points on the board, or a started Cabaran Harian: leaving must not throw it away. */
+const atStake = () => Boolean(game && game.phase !== 'over' && (game.score > 0 || (game.daily && game.started)));
 
 /**
  * ‹ or the phone's Back during a run with points: the first press pauses (Sambung, Ulang tahap,
@@ -125,15 +140,18 @@ function requestLeave() {
 
 function route() {
   const path = location.hash.replace(/^#\/?/, '');
-  if (path !== 'main' && atStake()) {
+  const playing = path === 'main' || path === 'harian';
+  if (!playing && atStake()) {
     // Back left the game screen: put it back, then pause (or end and record).
-    history.pushState({ up: true }, '', '#/main');
+    history.pushState({ up: true }, '', game.daily ? '#/harian' : '#/main');
     return requestLeave();
   }
-  if (path !== 'main') stopGame();
+  if (!playing) stopGame();
   switch (path) {
     case 'main':
-      return withProfile(startGame);
+      return withProfile(() => startGame(false));
+    case 'harian':
+      return withProfile(startDaily);
     case 'tamat':
       return lastResult ? renderResult() : go('', true);
     case 'papan':
@@ -174,30 +192,80 @@ function renderSound() {
 function renderHome() {
   show('home');
   renderSound();
+  $('#daily-date').textContent = new Intl.DateTimeFormat('ms-MY', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kuala_Lumpur' }).format(new Date());
+  const d = todaysDaily();
+  const done = d?.status === 'done';
+  $('#daily-status').textContent = done
+    ? `Selesai: ${fmt(d.result.score)} mata, ${d.result.cleared.length}/${d.result.total} tahap. Cabaran baharu esok!`
+    : 'Jalan sama untuk semua pemain. Satu cubaan sehari.';
+  $('#btn-daily').textContent = done ? 'Keputusan' : 'Main';
+}
+
+/** Tells Arked Warga what was played (arked.game.jalan): when, and today's Cabaran Harian. */
+function recordProgress(daily) {
+  const prev = readShared(gameKey(GAME_ID));
+  const keep = prev?.daily?.date === todayKL() ? prev.daily : null;
+  writeShared(gameKey(GAME_ID), { lastPlayedAt: Date.now(), daily: daily === undefined ? keep : daily });
+}
+
+function startDaily() {
+  const d = todaysDaily();
+  if (d?.status === 'done') {
+    lastResult = { ...d.result, submit: { status: 'saved' } };
+    return go('tamat', true);
+  }
+  startGame(true);
+}
+
+/** Cabaran Harian so far, kept in case the app is closed mid-run (then it counts as played). */
+function saveDaily() {
+  if (!game?.daily || !game.started || game.phase === 'over') return;
+  storeSet(K.daily, { date: game.date, status: 'playing', result: resultOf(game, { allDone: false, closed: true }) });
+}
+
+/**
+ * Opening the game with today's Cabaran Harian still marked as playing means it was cut off
+ * (the app closed, the page reloaded): it counts as today's try, with the score it had.
+ */
+function settleClosedDaily() {
+  const d = todaysDaily();
+  if (d?.status !== 'playing' || game) return;
+  const r = { ...d.result, submit: { status: 'pending' } };
+  storeSet(K.daily, { date: d.date, status: 'done', result: r });
+  recordProgress({ date: d.date, status: 'done', won: false, score: r.score });
+  submitResult(r);
+  toast('Cabaran Harian yang terhenti tadi telah direkodkan.');
 }
 
 // ---------- the run ----------
 
-function startGame() {
+function startGame(daily) {
   stopGame();
   game = {
+    daily, date: daily ? todayKL() : null,
+    started: false, // the first level's card has been passed (for Cabaran Harian: the try is used)
     ground: null, // the level's road (gen.js); its tricks are rolled again on every try
     level: null,
-    index: Math.max(0, TEST_LEVEL - 1),
+    index: daily ? 0 : Math.max(0, TEST_LEVEL - 1),
     s: null, phase: 'ready', score: 0, deaths: 0, lives: LIVES, levelDeaths: 0, levelTime: 0, totalTime: 0,
-    cleared: [], fx: createFx(), acc: 0, lastTs: 0, prevJump: false,
+    cleared: [], fx: createFx(), acc: 0, lastTs: 0, prevJump: false, section: -1,
   };
   show('game');
   $('#lives').replaceChildren(); // a new run starts with fresh red hearts, without a pop
   // Tell Arked Warga this game was played (its continue card).
-  writeShared(gameKey(GAME_ID), { ...readShared(gameKey(GAME_ID)), lastPlayedAt: Date.now(), daily: null });
+  if (!daily) recordProgress();
   fitCanvas();
   openLevel();
 }
 
 function openLevel() {
-  game.ground = buildGround(game.index + 1);
-  game.def = rollTraps(game.ground);
+  // Cabaran Harian: each level's road and first tricks come from the date, the same for everyone.
+  // (Tricks rolled again after a death are random, as in Main Bebas.)
+  const rng = game.daily ? mulberry32(hashString(`jalan:${game.date}:${game.index + 1}`)) : Math.random;
+  game.ground = buildGround(game.index + 1, rng);
+  game.def = rollTraps(game.ground, rng);
+  game.fx.checkpoint = game.ground.checkpoint == null ? null : { x: game.ground.checkpoint, reached: false };
+  game.section = -1;
   game.level = parseLevel(game.def);
   const level = game.level;
   game.s = createAttempt(level);
@@ -209,7 +277,7 @@ function openLevel() {
   draw(performance.now(), 0);
   const card = h('div');
   card.append(
-    h('p', 'jl-level', `Tahap ${game.index + 1}/${LEVEL_COUNT} · ${game.def.kinds.length} helah`),
+    h('p', 'jl-level', `${game.daily ? 'Cabaran Harian · ' : ''}Tahap ${game.index + 1}/${LEVEL_COUNT} · ${game.def.kinds.length} helah`),
     h('h2', null, level.name),
     h('p', null, level.hint),
   );
@@ -226,6 +294,14 @@ function start() {
   unlockSound();
   playSound('go');
   game.phase = 'running';
+  if (!game.started) {
+    game.started = true;
+    // Cabaran Harian: leaving the first card uses today's one try.
+    if (game.daily) {
+      recordProgress({ date: game.date, status: 'playing' });
+      saveDaily();
+    }
+  }
   game.lastTs = 0;
   game.acc = 0;
   overlay(null);
@@ -298,10 +374,41 @@ function loop(ts) {
       game.prevJump = input.jump;
       for (const e of step(game.s, { ...input, jumpPressed })) onEvent(e);
     }
+    if (game?.phase === 'running') watchRoad();
   }
   renderHud();
   draw(ts, dt);
   if (game && ['running', 'dying', 'between'].includes(game.phase)) rafId = requestAnimationFrame(loop);
+}
+
+/** Each frame of play: the halfway flag, and a first-timer's hints as tricks come up. */
+function watchRoad() {
+  const { s, fx } = game;
+  const cx = s.x + PLAYER.w / 2;
+  const cp = fx.checkpoint;
+  if (cp && !cp.reached && cx >= cp.x + 0.5) {
+    cp.reached = true;
+    say(fx, cp.x + 0.5, 8.4, 'Bendera dicapai!', '#9dffb0'); // a death now starts the next try here
+    playSound('kunciDapat');
+    appsWargaHaptic('notification', 'success');
+  }
+  const i = sectionAt(game.ground, cx);
+  if (i === game.section) return;
+  game.section = i;
+  const group = i >= 0 ? groupOf(game.def.kinds[i]) : null;
+  const taught = storeGet(K.taught, {});
+  if (!FIRST_HINTS[group] || taught[group]) return;
+  storeSet(K.taught, { ...taught, [group]: true });
+  showHint(FIRST_HINTS[group]);
+}
+
+let hintTimer = 0;
+function showHint(text) {
+  const el = $('#hint');
+  el.replaceChildren(h('span', null, text));
+  el.hidden = false;
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => (el.hidden = true), 3600);
 }
 
 function onEvent(e) {
@@ -333,6 +440,8 @@ function onEvent(e) {
       game.deathX = cx;
       game.deaths += 1;
       game.levelDeaths += 1;
+      // A cross where it happened, kept through every try at this level.
+      fx.marks.push({ x: cx, y: Math.min(10, s.y + PLAYER.h) });
       // Keep a held direction through the death (a thumb still on ▶ carries on); only the jump lets go.
       input.jump = false;
       document.querySelector('.jl-pad[data-key="jump"]')?.classList.remove('on');
@@ -365,6 +474,7 @@ function onEvent(e) {
       const points = levelPoints(game.levelTime, game.levelDeaths, game.level.w);
       game.score += points;
       game.cleared.push({ name: game.level.name, deaths: game.levelDeaths, seconds: game.levelTime, points });
+      saveDaily();
       const last = game.index === LEVEL_COUNT - 1;
       playSound(last ? 'done' : 'win');
       appsWargaHaptic('notification', 'success');
@@ -410,7 +520,9 @@ function retry(x) {
   game.def = def;
   game.level = parseLevel(def);
   const seen = game.s.view;
-  game.s = createAttempt(game.level);
+  // Past the halfway flag: start there.
+  const cp = game.fx.checkpoint;
+  game.s = createAttempt(game.level, cp?.reached ? cp.x : null);
   game.s.view = seen; // until the next frame measures it again
 }
 
@@ -420,12 +532,13 @@ function later(fn, ms) {
   setTimeout(() => game === g && game && fn(), ms);
 }
 
-function finish(allDone) {
-  const g = game;
-  g.phase = 'over';
-  releaseAll();
-  lastResult = {
+/** What the result screen, the board and the phone keep from a run. */
+function resultOf(g, { allDone, closed = false }) {
+  return {
     allDone,
+    closed,
+    daily: g.daily,
+    date: g.date,
     outOfLives: g.lives <= 0,
     score: g.score,
     cleared: g.cleared,
@@ -433,9 +546,21 @@ function finish(allDone) {
     reached: g.index + 1,
     total: LEVEL_COUNT,
     seconds: Math.max(1, Math.round(g.totalTime)),
-    submit: { status: TEST_LEVEL ? 'test' : g.score > 0 ? 'pending' : 'skipped' },
   };
-  if (lastResult.submit.status === 'pending') submitResult(lastResult);
+}
+
+function finish(allDone) {
+  const g = game;
+  g.phase = 'over';
+  releaseAll();
+  // Cabaran Harian is always sent (even at 0: the database then refuses a second try today).
+  const status = g.daily ? 'pending' : TEST_LEVEL ? 'test' : g.score > 0 ? 'pending' : 'skipped';
+  lastResult = { ...resultOf(g, { allDone }), submit: { status } };
+  if (g.daily) {
+    storeSet(K.daily, { date: g.date, status: 'done', result: lastResult });
+    recordProgress({ date: g.date, status: 'done', won: allDone, score: g.score });
+  }
+  if (status === 'pending') submitResult(lastResult);
   go('tamat', true);
 }
 
@@ -473,14 +598,10 @@ function renderHud() {
 }
 
 /**
- * A heart (the #jl-heart symbol in index.html), red, or grey once `lost`. Drawn, not an emoji,
- * so it looks the same on every phone and can change colour.
+ * A heart (shared/icons.js), red, or grey once `lost`. Drawn, not an emoji, so it looks the
+ * same on every phone and can change colour.
  */
-function heart(lost = false) {
-  const t = document.createElement('template');
-  t.innerHTML = `<svg class="jl-heart${lost ? ' lost' : ''}" viewBox="0 0 24 24" aria-hidden="true"><use href="#jl-heart"/></svg>`;
-  return t.content.firstChild;
-}
+const heart = (lost = false) => icon('heart', lost ? 'lost' : '');
 
 /** The hearts at the top left: one turns grey (with a pop) when a life goes, red when one comes back. */
 function renderLives() {
@@ -550,11 +671,16 @@ function onKey(e, down) {
 function renderResult() {
   const r = lastResult;
   show('result');
-  $('#res-badge').textContent = r.allDone ? (r.deaths <= 10 ? '🏆' : '🏠') : r.outOfLives ? '😵' : '🏁';
+  // Drawn badges: a trophy home with few deaths, a house home, a dizzy face out of lives, a flag for stopping.
+  $('#res-badge').replaceChildren(icon(r.allDone ? (r.deaths <= 10 ? 'trophy' : 'house') : r.outOfLives ? 'dizzy' : 'flag'));
   $('#res-title').textContent = r.allDone ? 'Sampai Rumah!' : r.outOfLives ? 'Nyawa Habis!' : 'Berhenti Rehat';
+  const mode = r.daily ? 'Cabaran Harian · ' : '';
   $('#res-mode').textContent = r.allDone
-    ? `Semua ${r.total} tahap · ${formatTime(r.seconds)}`
-    : `Tersangkut di Tahap ${r.reached} daripada ${r.total} · ${formatTime(r.seconds)}. Main lagi bermula dari Tahap 1.`;
+    ? `${mode}Semua ${r.total} tahap · ${formatTime(r.seconds)}`
+    : r.daily
+      ? `${mode}Tersangkut di Tahap ${r.reached} daripada ${r.total} · ${formatTime(r.seconds)}. Cabaran baharu esok!`
+      : `Tersangkut di Tahap ${r.reached} daripada ${r.total} · ${formatTime(r.seconds)}. Main lagi bermula dari Tahap 1.`;
+  $('#res-again').textContent = r.daily ? 'Main Bebas' : 'Main Lagi';
   $('#res-levels').textContent = `${r.cleared.length}/${r.total}`;
   $('#res-deaths').textContent = String(r.deaths);
   $('#res-score').textContent = fmt(r.score);
@@ -585,6 +711,10 @@ function renderSubmit() {
       return msg('Menghantar markah…', 'busy');
     case 'done':
       return msg('Markah direkodkan.', 'ok');
+    case 'dup':
+      return msg('Markah Cabaran Harian anda sudah direkodkan hari ini.', 'ok');
+    case 'saved':
+      return msg('Keputusan Cabaran Harian anda hari ini.');
     case 'error': {
       msg(`Gagal menghantar: ${r.submit.msg}`, 'err');
       const retry = h('button', 'btn btn-link', 'Cuba semula');
@@ -604,17 +734,21 @@ async function submitResult(r) {
   r.submit = { status: 'sending' };
   renderSubmit();
   try {
-    await lb.recordRound({ game: GAME_ID, profile, points: r.score, seconds: r.seconds });
+    // Cabaran Harian goes with the daily mark and its own day, so the database takes only one a
+    // player a day (game contract: arked_record's p_daily).
+    await lb.recordRound({ game: GAME_ID, profile, points: r.score, seconds: r.seconds, daily: Boolean(r.daily), date: (r.daily && r.date) || todayKL() });
     r.submit = { status: 'done' };
   } catch (err) {
-    r.submit = { status: 'error', msg: err.message };
+    // Already recorded today (another phone, or a lost record on this one): that counts as sent.
+    r.submit = err.code === '23505' ? { status: 'dup' } : { status: 'error', msg: err.message };
   }
   renderSubmit();
 }
 
 async function shareResult() {
   const r = lastResult;
-  const text = `${TITLE} · ${r.cleared.length}/${r.total} tahap\n💀 Mati ${r.deaths} kali · ${fmt(r.score)} mata`;
+  const head = r.daily ? `${TITLE} · Cabaran Harian ${r.date ?? ''}`.trim() : TITLE;
+  const text = `${head} · ${r.cleared.length}/${r.total} tahap\n💀 Mati ${r.deaths} kali · ${fmt(r.score)} mata`;
   const url = shareUrl();
   const viaApp = await appsWargaShare({ text, url, title: TITLE });
   if (viaApp) return;
@@ -642,6 +776,7 @@ function openBoard() {
 
 function init() {
   initFromArked();
+  initTouchButtons();
   initAppsWarga();
   initProfile();
 
@@ -671,6 +806,7 @@ function init() {
     playSound('jump');
   });
   $('#btn-play').addEventListener('click', () => go('main'));
+  $('#btn-daily').addEventListener('click', () => go('harian'));
   $('#btn-board').addEventListener('click', () => go('papan'));
 
   $('#btn-quit').addEventListener('click', () => (atStake() ? requestLeave() : go('')));
@@ -679,6 +815,7 @@ function init() {
   document.addEventListener('keydown', (e) => onKey(e, true));
   document.addEventListener('keyup', (e) => onKey(e, false));
 
+  // After Cabaran Harian, its result offers Main Bebas.
   $('#res-again').addEventListener('click', () => go('main', true));
   $('#res-share').addEventListener('click', shareResult);
   $('#res-board').addEventListener('click', () => go('papan'));
@@ -689,6 +826,7 @@ function init() {
   document.addEventListener('visibilitychange', () => document.hidden && pause());
   window.addEventListener('appswargaDeactivated', pause);
   window.addEventListener('blur', pause);
+  window.addEventListener('pagehide', saveDaily);
   new ResizeObserver(() => {
     if (document.body.dataset.screen === 'game' && game) {
       fitCanvas();
@@ -696,6 +834,9 @@ function init() {
     }
   }).observe($('#stage'));
 
+  // The drawn icons in the page (<i data-icon="…">), instead of emoji.
+  for (const el of document.querySelectorAll('i[data-icon]')) el.replaceWith(icon(el.dataset.icon));
+  settleClosedDaily();
   window.addEventListener('hashchange', route);
   route();
   requestAnimationFrame(() => notifyAppReady());

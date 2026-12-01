@@ -3,6 +3,7 @@
 // player chose). The camera follows the runner.
 import { H, PLAYER, exitBox, patchAt, CRACK_TIME } from './road.js';
 import { mulberry32 } from '../../shared/rng.js';
+import { drawIcon } from '../../shared/icons.js';
 
 const TAU = Math.PI * 2;
 
@@ -19,9 +20,13 @@ const TOWN = (() => {
   return out;
 })();
 
-/** Particle effects and words, kept by the page across frames. */
+/**
+ * Particle effects and words, kept by the page across frames, for one level: also where the
+ * runner died on it (marks: { x, y } in tiles, kept through every try), and its halfway flag
+ * (checkpoint: { x, reached } or null).
+ */
 export function createFx() {
-  return { bits: [], words: [], shake: 0, lead: null };
+  return { bits: [], words: [], shake: 0, lead: null, marks: [], checkpoint: null };
 }
 
 export function burst(fx, x, y, color, n = 18) {
@@ -926,6 +931,36 @@ function drawHazard(ctx, h, ts, t) {
 }
 
 /** Draws a frame. `view`: { w, h, dpr }; `fx` effects; `dt` seconds since the last frame. */
+/** The halfway flag (from level 6): grey until passed, then green. */
+function drawCheckpoint(ctx, fx, ts, near) {
+  const cp = fx.checkpoint;
+  if (!cp || !near(cp.x)) return;
+  const size = ts * 1.3;
+  drawIcon(ctx, 'flag', (cp.x + 0.5) * ts, 10 * ts - size / 2, size, cp.reached ? '#2fbf71' : '#9aa3ad');
+}
+
+/** A small cross on the road wherever the runner died on this level, every try. */
+function drawMarks(ctx, fx, ts, near) {
+  const r = ts * 0.16;
+  ctx.lineCap = 'round';
+  for (const m of fx.marks) {
+    if (!near(m.x)) continue;
+    const x = m.x * ts;
+    const y = m.y * ts - r - ts * 0.06;
+    for (const [color, width] of [['rgba(255,255,255,0.85)', ts * 0.13], ['#d62839', ts * 0.07]]) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(x - r, y - r);
+      ctx.lineTo(x + r, y + r);
+      ctx.moveTo(x + r, y - r);
+      ctx.lineTo(x - r, y + r);
+      ctx.stroke();
+    }
+  }
+  ctx.lineCap = 'butt';
+}
+
 export function drawScene(ctx, view, s, fx, t, dt) {
   const { w, h, dpr } = view;
   // The camera glides to the other side when the runner turns round (about half a second).
@@ -1035,6 +1070,7 @@ export function drawScene(ctx, view, s, fx, t, dt) {
     ctx.fillRect(-ts * 0.45, -ts * 0.45, ts * 0.9, ts * 0.9);
     ctx.restore();
   }
+  drawCheckpoint(ctx, fx, ts, near);
   drawHouse(ctx, s, ts, t);
   if (s.locked) {
     // A padlock on the door.
@@ -1071,6 +1107,7 @@ export function drawScene(ctx, view, s, fx, t, dt) {
     ctx.stroke();
   }
   for (const hz of s.hazards) drawHazard(ctx, hz, ts, t);
+  drawMarks(ctx, fx, ts, near); // over the tricks, so a wall or a lorry never hides one
   drawPlayer(ctx, s, ts, t);
   if (s.dizzy > 0) {
     ctx.fillStyle = '#ffe14a';
@@ -1143,11 +1180,7 @@ export function drawScene(ctx, view, s, fx, t, dt) {
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      ctx.font = '800 13px Lexend, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.lineWidth = 3;
-      ctx.strokeText('🔑', ax + (left ? 16 : -16), ay + 5);
-      ctx.fillText('🔑', ax + (left ? 16 : -16), ay + 5);
+      drawIcon(ctx, 'key', ax + (left ? 18 : -18), ay, 20);
     }
   }
   // What the screen shows, in tiles: things that come in from the side start just past its edges.

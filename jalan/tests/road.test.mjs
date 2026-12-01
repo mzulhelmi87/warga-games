@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseLevel, createAttempt, step, solidAt, levelPoints, H, CRACK_NEAR, CRACK_TIME, DT, SIZES } from '../js/road.js';
-import { buildGround, rollTraps, pickTrick, sectionAt, family, tricksOf, tricksFor, LEVEL_COUNT } from '../js/gen.js';
+import { buildGround, rollTraps, pickTrick, sectionAt, family, groupOf, tricksOf, tricksFor, LEVEL_COUNT, CHECKPOINT_FROM } from '../js/gen.js';
 import { mulberry32 } from '../../shared/rng.js';
 
 const AIR = '....................';
@@ -459,4 +459,52 @@ test('the water jet pours from the top of the screen, deadly only where the wate
   assert.ok(!h.on && !h.harmless && h.y > -5, 'draining from the top');
   for (let i = 0; i < 25; i++) step(s, {});
   assert.ok(!h.on && h.harmless, 'drained');
+});
+
+test('from level 6, a halfway flag on plain road, clear of every trick; a try from it stays alive', () => {
+  for (let n = 1; n <= LEVEL_COUNT; n++) {
+    for (let seed = 1; seed <= 40; seed++) {
+      const rng = mulberry32(seed * 101 + n);
+      const ground = buildGround(n, rng);
+      const cp = ground.checkpoint;
+      if (n < CHECKPOINT_FROM) {
+        assert.equal(cp, null, `level ${n} has no flag`);
+        continue;
+      }
+      const mid = Math.floor(ground.sections.length / 2);
+      assert.ok(cp < ground.sections[mid].x && cp > ground.sections[mid - 1].x, `level ${n}: the flag is just before the middle section`);
+      assert.equal(ground.map[10][cp], '#', 'road under the flag');
+      for (const y of [7, 8, 9]) assert.equal(ground.map[y][cp], '.', 'room to stand at the flag');
+      const def = rollTraps(ground, rng);
+      const cx = cp + 0.5;
+      for (const t of def.traps) {
+        if (t.at) assert.ok(cx < t.at[0] || cx > t.at[1], `level ${n}: ${t.type} would fire at the flag`);
+      }
+      const s = createAttempt(parseLevel(def), cp);
+      assert.ok(Math.abs(s.x + 0.5 - cx) < 0.6, 'the try starts at the flag');
+      for (let i = 0; i < 2 / DT; i++) step(s, {});
+      assert.equal(s.dead, null, `level ${n} seed ${seed}: standing at the flag for 2 s is safe`);
+    }
+  }
+});
+
+test('Cabaran Harian: the same seed gives the same road and the same first tricks', () => {
+  const make = () => {
+    const rng = mulberry32(20261130);
+    const ground = buildGround(7, rng);
+    return { ground, def: rollTraps(ground, rng) };
+  };
+  const a = make();
+  const b = make();
+  assert.deepEqual(a.ground.map, b.ground.map);
+  assert.deepEqual(a.def.kinds, b.def.kinds);
+  assert.equal(a.ground.name, b.ground.name);
+});
+
+test('each trick belongs to one group: turn back, dizzy, don\'t jump or jump', () => {
+  assert.equal(groupOf('pagar'), 'balik');
+  assert.equal(groupOf('lori'), 'lompat');
+  assert.equal(groupOf('wayar'), 'jangan');
+  assert.equal(groupOf('pening'), 'pening');
+  assert.equal(groupOf('tiada'), null);
 });

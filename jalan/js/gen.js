@@ -20,6 +20,12 @@ export const BREATHER = 5;
 
 export const tricksFor = (level) => 2 * level;
 
+/**
+ * From this level on, a flag halfway along: once passed, a death starts the next try there
+ * (tricks rolled again), so a long level doesn't throw away a minute for one late mistake.
+ */
+export const CHECKPOINT_FROM = 6;
+
 // Names and hints, picked at random for each level of each game.
 const NAMES = [
   'Jalan Pertama', 'Lorong Belakang', 'Jalan Kampung', 'Simpang Sibuk', 'Musim Durian', 'Jalan Taman',
@@ -98,6 +104,14 @@ export const family = (kind) => FAMILY[kind] ?? kind;
 /** Every trick a ground can have (for tests). */
 export const tricksOf = (g) => Object.values(TRICKS[g]).flat();
 
+/** What a trick asks of you: 'balik' (turn back), 'pening', 'jangan' (don't jump) or 'lompat'. */
+export function groupOf(kind) {
+  for (const byGroup of Object.values(TRICKS)) {
+    for (const [group, kinds] of Object.entries(byGroup)) if (kinds.includes(kind)) return group;
+  }
+  return null;
+}
+
 /** Which section (index into ground.sections) x lies in, or -1 on the safe stretch at the start. */
 export function sectionAt(ground, x) {
   let i = -1;
@@ -155,7 +169,9 @@ export function buildGround(n, rng = Math.random) {
   // Scenery: trees, palms and lamp posts behind the road.
   const decor = [];
   for (let x = 2; x < w - 2; x += 3 + Math.floor(rng() * 4)) decor.push({ kind: pick(rng, ['pokok', 'kelapa', 'lampu', 'pokok']), x: x + rng() });
-  return { n, name: pick(rng, NAMES), hint: pick(rng, HINTS), w, sections, map: map.map((r) => r.join('')), decor };
+  // The flag: on the plain road (BREATHER) just before the middle section, clear of any trick.
+  const checkpoint = n >= CHECKPOINT_FROM ? sections[Math.floor(count / 2)].x - 3 : null;
+  return { n, name: pick(rng, NAMES), hint: pick(rng, HINTS), w, sections, map: map.map((r) => r.join('')), decor, checkpoint };
 }
 
 /** The trap(s) for one section starting at `a`, trick `kind`, on level `n`. */

@@ -25,6 +25,53 @@ html.from-arked .profile-chip {
   margin-top: 12px;
 }
 
+/* The two ways to play, side by side (as in Lif Fakulti). */
+.jl-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.jl-mode {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.jl-mode-daily {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--gold-2) 30%, var(--surface)), var(--surface) 60%);
+}
+
+.jl-mode-free {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--primary-2) 18%, var(--surface)), var(--surface) 60%);
+}
+
+.jl-mode-top {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.jl-mode-date {
+  font-size: 0.8rem;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.jl-mode-text {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+  flex: 1;
+  line-height: 1.4;
+}
+
 .jl-brand {
   text-align: center;
   margin: 22px 0 18px;
@@ -75,12 +122,22 @@ html.from-arked .profile-chip {
   font-size: 1.35rem;
 }
 
+/* The 3D dice (helah rawak), a touch bigger than the text so its faces read. */
+.jl-facts b .ico-dice {
+  width: 26px;
+  height: 26px;
+  margin-block: -2px;
+  vertical-align: -5px;
+}
+
 .jl-facts span {
   font-size: 0.72rem;
   color: var(--ink-2);
 }
 
+/* Watak and Bunyi, under the two ways to play. */
 .jl-settings {
+  margin-top: 12px;
   background: var(--surface);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
@@ -227,6 +284,29 @@ body[data-screen='game'] {
   box-shadow: var(--shadow);
 }
 
+/* A first-timer's hint (main.js showHint): a gold chip under the counts, for a few seconds. */
+.jl-hint {
+  position: relative;
+  z-index: 2;
+  margin: 10px auto 0;
+  padding-inline: 16px;
+  max-width: 520px;
+  text-align: center;
+  pointer-events: none;
+  animation: rise 0.3s ease both;
+}
+
+.jl-hint span {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--gold-ink);
+  background: linear-gradient(180deg, var(--gold-2), var(--gold));
+  box-shadow: var(--shadow);
+}
+
 .jl-status {
   flex: none;
   display: flex;
@@ -253,8 +333,8 @@ body[data-screen='game'] {
   padding-block: 4px;
 }
 
-/* The drawn heart (#jl-heart in index.html): red while it's a life, grey once lost. */
-.jl-heart {
+/* The drawn heart (shared/icons.js): red while it's a life, grey once lost. */
+.ico-heart {
   width: 22px;
   height: 22px;
   color: #ef3e5c;
@@ -262,12 +342,12 @@ body[data-screen='game'] {
   transition: color 0.3s ease;
 }
 
-.jl-heart.lost {
+.ico-heart.lost {
   color: color-mix(in srgb, var(--ink) 22%, var(--surface));
   --shine: 0;
 }
 
-.jl-heart.pop {
+.ico-heart.pop {
   animation: heart-pop 0.5s ease;
 }
 
@@ -284,17 +364,17 @@ body[data-screen='game'] {
 }
 
 /* The heart that Ulang tahap costs. */
-.jl-card .jl-heart {
+.jl-card .ico-heart {
   width: 17px;
   height: 17px;
 }
 
-.jl-card .btn .jl-heart {
+.jl-card .btn .ico-heart {
   vertical-align: -3px;
   margin: 0 1px 0 4px;
 }
 
-.jl-facts b .jl-heart {
+.jl-facts b .ico-heart {
   width: 24px;
   height: 24px;
   vertical-align: -4px;
@@ -466,8 +546,14 @@ body[data-screen='game'] {
 }
 
 .jl-result-badge {
-  font-size: 3rem;
-  line-height: 1;
+  display: grid;
+  place-items: center;
+  height: 64px;
+}
+
+.jl-result-badge .ico {
+  width: 64px;
+  height: 64px;
 }
 
 .jl-result h2 {

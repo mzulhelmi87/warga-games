@@ -18,8 +18,10 @@
   <link rel="modulepreload" href="js/gen.js">
   <link rel="modulepreload" href="js/scene.js">
   <link rel="modulepreload" href="../shared/rng.js">
+  <link rel="modulepreload" href="../shared/icons.js">
   <link rel="modulepreload" href="js/sound.js">
   <link rel="modulepreload" href="../shared/appswarga.js">
+  <link rel="modulepreload" href="../shared/touch-buttons.js">
   <link rel="modulepreload" href="../shared/arked-link.js">
   <link rel="modulepreload" href="../shared/profile.js">
   <link rel="modulepreload" href="../shared/shared-store.js">
@@ -34,13 +36,6 @@
   <script type="module" src="js/main.js"></script>
 </head>
 <body data-screen="home">
-  <!-- The heart for lives (main.js heart()): its colour is the svg's `color`, the shine's opacity --shine. -->
-  <svg style="position: absolute; width: 0; height: 0; overflow: hidden" aria-hidden="true">
-    <symbol id="jl-heart" viewBox="0 0 24 24">
-      <path d="M12 20.6C6.1 16.4 2.4 13 2.4 8.9 2.4 6 4.6 3.7 7.5 3.7c1.9 0 3.5 1 4.5 2.6 1-1.6 2.6-2.6 4.5-2.6 2.9 0 5.1 2.3 5.1 5.2 0 4.1-3.7 7.5-9.6 11.7z" fill="currentColor" stroke="rgba(0, 0, 0, 0.16)" stroke-width="1.2" stroke-linejoin="round"/>
-      <ellipse cx="7.4" cy="8.3" rx="2.1" ry="1.3" transform="rotate(-38 7.4 8.3)" fill="#fff" style="opacity: var(--shine, 0.6)"/>
-    </symbol>
-  </svg>
   <div id="app">
     <!-- Laman utama -->
     <section id="screen-home" class="screen screen-home">
@@ -73,9 +68,26 @@
 
       <ul class="jl-facts">
         <li><b>10</b><span>tahap</span></li>
-        <li><b>🎲</b><span>helah rawak</span></li>
-        <li><b><svg class="jl-heart" viewBox="0 0 24 24" aria-hidden="true"><use href="#jl-heart"/></svg>×3</b><span>+1 setiap tahap lulus</span></li>
+        <li><b><i data-icon="dice"></i></b><span>helah rawak</span></li>
+        <li><b><i data-icon="heart"></i>×3</b><span>+1 setiap tahap lulus</span></li>
       </ul>
+
+      <!-- The two ways to play, side by side (as in Lif Fakulti). -->
+      <div class="jl-modes">
+        <article class="jl-mode jl-mode-daily">
+          <div class="jl-mode-top">
+            <span class="tag tag-gold">Cabaran Harian</span>
+            <span class="jl-mode-date" id="daily-date"></span>
+          </div>
+          <p class="jl-mode-text" id="daily-status">Jalan sama untuk semua pemain. Satu cubaan sehari.</p>
+          <button type="button" class="btn btn-gold" id="btn-daily">Main</button>
+        </article>
+        <article class="jl-mode jl-mode-free">
+          <div class="jl-mode-top"><span class="tag">Main Bebas</span></div>
+          <p class="jl-mode-text">Helah baharu setiap kali. Main sebanyak mana suka!</p>
+          <button type="button" class="btn btn-primary" id="btn-play">Main</button>
+        </article>
+      </div>
 
       <div class="jl-settings" role="group" aria-label="Tetapan">
         <!-- The runner: a man in a songkok, or a woman in a tudung (main.js, kept on this phone). -->
@@ -115,14 +127,12 @@
           <span class="switch" aria-hidden="true"></span>
         </button>
       </div>
-
-      <button type="button" class="btn btn-primary btn-wide" id="btn-play">Main</button>
       <button type="button" class="btn btn-ghost btn-wide" id="btn-board">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         Papan Markah
       </button>
 
-      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.0. Ketik untuk muat semula permainan.">Versi 1.0</button>
+      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.1. Ketik untuk muat semula permainan.">Versi 1.1</button>
     </section>
 
     <!-- Permainan -->
@@ -146,13 +156,15 @@
           <b id="clock">0:00</b>
         </span>
       </div>
+      <!-- A first-timer's hint (main.js showHint), under the counts for a few seconds. -->
+      <p class="jl-hint" id="hint" role="status" aria-live="polite" hidden></p>
       <div class="jl-stage" id="stage">
         <canvas id="road" aria-label="Jalan ke rumah"></canvas>
         <div class="jl-overlay" id="overlay" hidden>
           <div class="jl-card" id="overlay-card"></div>
         </div>
       </div>
-      <div class="jl-pads">
+      <div class="jl-pads" data-own-touch>
         <div class="jl-move">
           <button type="button" class="jl-pad" data-key="left" aria-label="Kiri">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -243,15 +255,11 @@
   <dialog id="dlg-help" class="dialog">
     <h2>Cara Bermain</h2>
     <ol class="help-list">
-      <li>Bawa watak anda pulang ke <b>rumah</b> 🏠 di setiap tahap. Pilih watak di laman utama: <b>lelaki</b> bersongkok atau <b>perempuan</b> bertudung.</li>
-      <li>Butang <b>◀ ▶</b> untuk bergerak, <b>LOMPAT</b> untuk melompat (tekan lama, lompat lebih tinggi). Papan kekunci: anak panah dan Space.</li>
-      <li>Jalan ini <b>penuh helah</b>: lubang tiba-tiba, paku, lori, motosikal, kucing, bola, burung, durian, kelapa, pokok tumbang, tembok… malah rumah pun boleh lari!</li>
-      <li>Bukan semua helah perlu lompat! Burung <b>tinggi</b> atau <b>wayar</b> berpercik: jangan lompat. <b>Jentolak</b>: undur dulu, tunggu ia pergi. <b>Pancutan air</b> dari langit: berhenti, tunggu ia berhenti, kemudian lari. <b>Rumah di tengah jalan</b>? Itu rumah palsu!</li>
-      <li>Jalan naik <b>bukit</b>, masuk <b>terowong</b> dan menyeberang <b>sungai</b>. Terowong tertutup? Undur dan panjat bukit. Jambatan runtuh? Naik ke batu di atas. <b>Pagar tinggi</b>? Patah balik, pijak <b>SUIS</b> merah.</li>
-      <li>Rumah <b>berkunci</b>? Kuncinya ada jauh di belakang (ikut anak panah 🔑). <b>Pening</b>? Kiri jadi kanan, dan dunia bergoyang!</li>
-      <li>Tahap 1 ada 2 helah, tahap 2 ada 4, dan seterusnya. Mati? Cuba lagi, tapi <b>semua helah bertukar</b> setiap kali!</li>
-      <li>Ada <b>3 nyawa untuk seluruh permainan</b>. Setiap tahap lulus, dapat balik <b>1 nyawa</b> (paling banyak 3). Nyawa habis, permainan tamat dan mula semula dari Tahap 1.</li>
-      <li>Cepat dan kurang mati = markah lebih. Rehat (⏸) atau butang kembali untuk tamatkan dan rekod markah.</li>
+      <li>Bawa watak anda pulang ke <b>rumah</b> di hujung setiap tahap.</li>
+      <li>Butang <b>kiri</b> dan <b>kanan</b> untuk bergerak, <b>LOMPAT</b> untuk melompat. Tekan lama, lompat lebih tinggi.</li>
+      <li>Jalan ini <b>penuh helah</b>, dan setiap kali mati, <b>helahnya bertukar</b>!</li>
+      <li>Tak semua helah perlu lompat. Kadang-kadang lebih baik <b>berhenti</b>, <b>undur</b> atau <b>jangan lompat</b>. Rumah berkunci? Kuncinya di belakang.</li>
+      <li><b>3 nyawa</b> untuk seluruh permainan. Lulus tahap, dapat balik 1. Cepat dan kurang mati, markah lebih.</li>
     </ol>
     <div class="dialog-actions">
       <button type="button" class="btn btn-primary" id="help-close">Faham!</button>

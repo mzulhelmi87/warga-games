@@ -67,13 +67,16 @@ export function parseLevel(def) {
   return { name: def.name, hint: def.hint ?? '', w, grid, start, exit, traps: def.traps ?? [], decor: def.decor ?? [] };
 }
 
-/** A fresh attempt at `level`: the player at the start, every trap waiting. */
-export function createAttempt(level) {
+/**
+ * A fresh attempt at `level`: the player at the start (or at tile `from`, a checkpoint on the
+ * same row of road), every trap waiting.
+ */
+export function createAttempt(level, from = null) {
   return {
     level,
     w: level.w,
     grid: level.grid.map((row) => [...row]),
-    x: level.start.x + (1 - PLAYER.w) / 2,
+    x: (from ?? level.start.x) + (1 - PLAYER.w) / 2,
     y: level.start.y + 1 - PLAYER.h,
     vx: 0, vy: 0, ground: true, coyote: 0, buffer: 0, facing: 1, dizzy: 0,
     locked: false, key: null, // the house locked, and where its key lies
