@@ -5,6 +5,7 @@ import {
   shuffleRound, remaining, end, summary, dailySeed, expireStreak, wordOf, MAX_POINTS_PER_SEC,
 } from './rules.js';
 import { WORDS } from './words.js';
+import { AFFIXED } from './affixed.js';
 import { createDictionary } from './dictionary.js';
 import { setMuted, unlockSound, play as playSound } from './sound.js';
 import { initAppsWarga, appsWargaHaptic, appsWargaShare, closeMiniApp, notifyAppReady } from '../../shared/appswarga.js';
@@ -48,7 +49,7 @@ function toast(msg) {
 
 // The dictionary is built once, on the first round (about 85,000 words with the affixed forms).
 let dict = null;
-const dictionary = () => (dict ??= createDictionary(WORDS));
+const dictionary = () => (dict ??= createDictionary(WORDS, AFFIXED));
 
 function settings() {
   const s = { seconds: DURATIONS[1], input: 'leret', sound: true, ...storeGet(K.settings, {}) };

@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { WORDS } from '../js/words.js';
-import { createDictionary, affixedForms } from '../js/dictionary.js';
+import { AFFIXED } from '../js/affixed.js';
+import { createDictionary } from '../js/dictionary.js';
 import {
   CELLS, NEIGHBORS, HINTS, MAX_POINTS, MAX_POINTS_PER_SEC, adjacent, validPath, wordScore, stars, plantWord, solve, makeBoard, newRound, submit, hint, shuffleRound, summary, dailySeed, expireStreak, remaining, wordOf, STREAK_MS,
 } from '../js/rules.js';
 import { mulberry32 } from '../../shared/rng.js';
 
-const dict = createDictionary(WORDS);
+const dict = createDictionary(WORDS, AFFIXED);
 
 test('the word list is lower-case a–z, 3 to 12 letters, sorted, with no repeats', () => {
   const words = WORDS.trim().split(/\s+/);
@@ -20,23 +21,32 @@ test('crude words are left out, with their affixed forms', () => {
   for (const w of ['onani', 'zakar', 'pantat', 'sundal', 'rogol', 'merogol']) assert.equal(dict.isWord(w), false, w);
 });
 
-test('roots and affixed words count; nonsense does not', () => {
-  for (const w of ['sela', 'loket', 'rumah', 'menulis', 'memilih', 'mengawal', 'menyapu', 'melukis', 'bermain', 'berjalan', 'penulis', 'pelajar', 'pakaian', 'makanan', 'BACA']) {
+test('roots and real affixed words count; nonsense does not', () => {
+  for (const w of ['sela', 'loket', 'rumah', 'menulis', 'memilih', 'mengawal', 'menyapu', 'melukis', 'bermain', 'berjalan', 'pakaian', 'makanan', 'pengalaman', 'kebersihan', 'memerlukan', 'BACA']) {
     assert.ok(dict.isWord(w), w);
   }
   for (const w of ['xyzq', 'mekan', 'ab', '', 'rumah1']) assert.equal(dict.isWord(w), false, w);
 });
 
-test('no blanket se-, ke-, ter- or -i, no stacked prefixes, nothing over 12 letters', () => {
-  // Built from real roots, but not words: what the old blanket rules let through.
-  for (const w of ['kayui', 'suraui', 'sekiai', 'kebagas', 'terbasa', 'utaraan', 'dutaan', 'pengusal', 'dianak', 'dipaha', 'terterbang', 'sesekolah', 'perperang', 'disuraui', 'kekayui']) {
+test('nothing is built by rule: only listed words count (no SEKIAI, KAYUI, BERANA, MENGAKAK)', () => {
+  for (const w of ['kayui', 'suraui', 'sekiai', 'kebagas', 'terbasa', 'utaraan', 'dianak', 'pengusal', 'berana', 'berasi', 'mengakak', 'berajal', 'terterbang', 'sesekolah']) {
     assert.equal(dict.isWord(w), false, w);
   }
-  assert.equal(dict.isWord('memperkenalkan'), false, 'longer than 12 letters');
-  // Prefixes go only on roots of 4 to 8 letters that don't already begin like an affix.
-  assert.deepEqual(affixedForms('TAS'), []);
-  assert.deepEqual(affixedForms('TERBANG'), []);
-  for (const r of ['TULIS', 'JALAN', 'BACA']) for (const f of affixedForms(r)) assert.match(f, /^(BER?|ME)/, f);
+  // Every word the game knows is in words.js or affixed.js, as written there.
+  const listed = new Set(`${WORDS} ${AFFIXED}`.toUpperCase().split(/\s+/).filter(Boolean));
+  for (const w of dict.words) assert.ok(listed.has(w), w);
+  assert.ok(dict.words.size > 10_000, `${dict.words.size} words`);
+});
+
+test('the affixed list (malaytextr) is a–z, 3 to 12 letters, no clitic forms, and credits its source', async () => {
+  const words = AFFIXED.trim().split(/\s+/);
+  for (const w of words) assert.match(w, /^[a-z]{3,12}$/, w);
+  assert.ok(words.length > 3000);
+  for (const w of ['pakaiannya', 'menulisnya', 'makanlah', 'badanmu']) assert.ok(!words.includes(w), w);
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../js/affixed.js', import.meta.url), 'utf8');
+  assert.match(src, /MIT License/);
+  assert.match(src, /Copyright \(c\) 2021 Zahier Nasrudin/);
 });
 
 test('hints and the words to try come from the word list itself, never a built form', () => {
@@ -51,7 +61,6 @@ test('hints and the words to try come from the word list itself, never a built f
 
 test('clitics (-ku, -mu, -nya, -lah, -kah, -tah) are not words of their own', () => {
   for (const w of ['badanmu', 'badanku', 'badannya', 'makanlah', 'rumahkah', 'pakaiannya', 'menulisnya']) assert.equal(dict.isWord(w), false, w);
-  assert.ok(!affixedForms('BADAN').some((f) => /(KU|MU|NYA|LAH)$/.test(f)));
   // Roots that merely end that way stay.
   for (const w of ['ialah', 'hanya', 'buku', 'ilmu']) assert.ok(dict.isWord(w), w);
 });
@@ -62,16 +71,6 @@ test('everyday things count: bas, kucing, komputer, kantin…', () => {
 
 test('common words count: tempat, belajar, tulang, jurutera, biasiswa…', () => {
   for (const w of ['dengan', 'daripada', 'tempat', 'hak', 'belajar', 'tulang', 'minit', 'matematik', 'jurutera', 'biasiswa', 'jerebu']) assert.ok(dict.isWord(w), w);
-});
-
-test('affixed forms follow meN-: the first letter drops for p, t, k, s before a vowel', () => {
-  assert.ok(affixedForms('PUKUL').includes('MEMUKUL'));
-  assert.ok(affixedForms('TULIS').includes('MENULIS'));
-  assert.ok(affixedForms('KAWAL').includes('MENGAWAL'));
-  assert.ok(affixedForms('SAPU').includes('MENYAPU'));
-  assert.ok(affixedForms('LUKIS').includes('MELUKIS'));
-  assert.ok(affixedForms('RASA').includes('BERASA'));
-  assert.deepEqual(affixedForms('AB'), []);
 });
 
 test('neighbours: 3 in a corner, 5 on an edge, 8 inside; diagonals count', () => {

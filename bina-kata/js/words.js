@@ -1,9 +1,9 @@
 // Bina Kata's word list: Malay root words of 3 to 12 letters, a-z, in alphabetical order,
 // including everyday things (bas, kucing, komputer, kantin…), then common affixed words that are
-// words in their own right (makanan, pakaian, pelajar, perpustakaan…). The game also accepts the
-// roots with meN- and ber- (see dictionary.js), but not with clitics (-ku, -mu, -nya,
-// -lah). A hand-written draft: have it reviewed before launch. Crude and offensive words are left
-// out, so the board never offers them.
+// words in their own right (makanan, pakaian, pelajar, perpustakaan…) and everyday verbs (menulis,
+// membaca, bermain, berjalan, bekerja…). More affixed words come from
+// affixed.js (malaytextr); nothing is built by rule. No clitic forms (-ku, -mu, -nya, -lah). A
+// hand-written draft: have it reviewed before launch.
 export const WORDS = `
 aba abad abadi abah abai abang abar abjad abu abuk acah acap acar acara aci acu acuan acuh ada
 adab adak adan adang adap adat adegan adi adik adil adinda ading adu aduan aduk adun afiat agak
@@ -39,19 +39,22 @@ batar batas bateri batik batil batin batir batu batuk batung bau bauk baulu baun
 bawah bawal bawang bawar bawasir baya bayak bayam bayan bayang bayar bayas bayi bayu bayung
 bazar bazir bea bebal beban bebar bebas bebat bebena beber bebola beca becak becok beda bedah
 bedak bedal bedebah bedek bedil beduk bedung beg begah begak begini begitu beguk beha bejana
-bejat beka bekah bekak bekal bekam bekap bekas bekat beku bela belacan belacu belah belai
-belajar belak belaka belakang belalai belalang belanak belang belanga belangkas belanja belantan
-belantara belantik belas belasah belasungkawa belat belati belatuk belau belayar beli belia
-belian beliau belikat belimbing belinjau belit beliung belok belon belot belukar belulang belum
-belunjur belut bena benah benak benam benang benar bencana benci benda bendahara bendalir
+bejat beka bekah bekak bekal bekam bekap bekas bekat bekerja beku bela belacan belacu belah
+belai belajar belak belaka belakang belalai belalang belanak belang belanga belangkas belanja
+belantan belantara belantik belas belasah belasungkawa belat belati belatuk belau belayar beli
+belia belian beliau belikat belimbing belinjau belit beliung belok belon belot belukar belulang
+belum belunjur belut bena benah benak benam benang benar bencana benci benda bendahara bendalir
 bendang bendar bendera bendi bendul bendung bengah bengal bengang bengap bengis bengkah bengkak
 bengkal bengkarung bengkel bengkok bengkung benih bening benjol bentak bentan bentang bentar
-benteng bentuk bentur benua benum benyai benyek bepang bera berahi berai berak beranda berang
-berangan berani berapa beras berat berdikari berdiri berenang beres berhala berhenti beri
-beriani berik berikut beringin berita beritahu berkas berkat berkunjung berlepas berlian
-berlutut bernas beroti bersih bersila bersin beruang beruk berus besan besar besen besi besit
-besok bestari besut beta betah betapa betara betas beti betik betina beting betis betul beza
-biadab biak biar biara biasa biasiswa biawak biaya bibi bibir bibit bicara bicu bida bidaah
+benteng bentuk bentur benua benum benyai benyek bepang bera berahi berai berak berakhir beranda
+berang berangan berani berapa beras berat berbaris berbincang berbual bercakap bercuti berdikari
+berdiri berdoa berehat berenang beres berfikir bergembira bergerak berhala berharap berhenti
+beri beriani berik berikut beringin berita beritahu berjalan berjumpa berkas berkat berkata
+berkebun berkongsi berkumpul berkunjung berlari berlatih berlepas berlian berlumba berlutut
+bermain bermalam bermula bernas beroti berpakaian berpuasa bersalam bersedia bersekolah bersih
+bersila bersin bersukan bertanding bertanya bertemu beruang beruk berus besan besar besen besi
+besit besok bestari besut beta betah betapa betara betas beti betik betina beting betis betul
+beza biadab biak biar biara biasa biasiswa biawak biaya bibi bibir bibit bicara bicu bida bidaah
 bidadari bidai bidak bidal bidan bidang bidara bidas bidik biduan biduk bihun bijak bijan biji
 bijih bikin bikir biku bila bilah bilai bilal bilang bilas bilau bilik bilion bilis bilur
 bimbang bimbing bimbit bina binasa binatang bincang bincut bindu bingit bingka bingkai bingkas
@@ -328,16 +331,22 @@ masa masai masak masakan masalah masam masih masin masing masjid maskapai maskat
 masnavi massa masuk masyarakat masygul masyhur mata matahari matan matang matematik mati
 matlamat matra matriks matrikulasi maut mawa mawar mawas maya mayam mayang mayapada mayat mayung
 mazhab mazmur mazu mebel medali medan media medik medu mega megah megat meja mejar mekar mela
-melaka melarat melati melawat melayu meleset melodi melompat melukut melulu melur memandu memang
-memanjat memar membongkok memek memerang mempedal mempelai mempelam mempoyan menang menantu
-menara menatu mendak mendam mendap mendapa mendarat mendayung mendera mendiang mending mendung
-menetap mengah mengayuh mengembara mengiring mengkal mengkara mengkarung mengkuang mengkudu
-menguap meniaga meniarap meniran mentah mental mentang mentega menteri mentol mentua menung
-menunggang menusuk menyelam merah merak merana merangkak merantau meranti merbah merbahaya
-merbau merbuk mercik mercu mercun merdeka merdu mereka merem meriah meriam merica meringis
-merinyu merjan merkuri merlimau meroyan merpati mersik merta mertua merunggai mesin mesiu mesra
-mesti mestika mesyuarat metafora metalurgi meterai metrik metropolitan mewah miang mihrab mihun
-mika mikraj mikro mikrofon mikroskop mili milik miliki milioner mimbar mimpi minat minda mineral
+melaka melarat melati melawat melayu meleset melihat melodi melompat melukis melukut melulu
+melur memakai memandu memang memanjat memar memasak membaca membantu membeli memberi
+membersihkan membongkok membuat membuka memek memerang memilih memohon memotong mempedal
+mempelai mempelam mempoyan menaip menampal menanam menang menangis menantu menara menari menatu
+mencari mencetak mencuci mendaftar mendak mendaki mendam mendap mendapa mendarat mendayung
+mendengar mendera mendiang mending mendung menelefon menerima menetap mengah mengajak mengajar
+mengambil mengayuh mengemas mengembara menggoreng menggosok menghantar menghitung menghubungi
+mengikut mengira mengiring mengkal mengkara mengkarung mengkuang mengkudu menguap mengucap
+meniaga meniarap meniran menjaga menjahit menjawab menjual menolong menonton mentah mental
+mentang mentega menteri mentol mentua menulis menung menunggang menunggu menusuk menutup
+menyanyi menyanyikan menyapu menyeberang menyelam menyertai menyimpan menyiram menyokong
+menyusun merah merak merana merangkak merantau meranti merbah merbahaya merbau merbuk mercik
+mercu mercun merdeka merdu merebus mereka merem meriah meriam merica meringis merinyu merjan
+merkuri merlimau meroyan merpati mersik merta mertua merunggai mesin mesiu mesra mesti mestika
+mesyuarat metafora metalurgi meterai metrik metropolitan mewah mewarna miang mihrab mihun mika
+mikraj mikro mikrofon mikroskop mili milik miliki milioner mimbar mimpi minat minda mineral
 minggu minit minta minum minuman minyak mirip misai misal miskin mistar mistik mitos mobil modal
 moden mogok mohon mohor molek molekul momok mondok monel mongel monitor monopoli monorel monyet
 mop moral morfem morfin mori motokar motor motosikal moyang moyok muafakat muak mual mualaf
@@ -548,43 +557,43 @@ tentang tentera tenteram tentu tenuk tenun tenung teori tepa tepak tepat tepek t
 tepu tepuk tepung tepus tera terai terajam terajang teraju terak teralak teran terang terantai
 terap terapai terapung teras terasa terasi teratai teratak terazo terbang terbis terbit terima
 terjah terjal terjang terjun terka terkam terkap terkul terkup terlak terlalu terminal termos
-ternak teroka terompah terong teropong terowong terpa terpaksa terpal terperanjat tertawa tertib
-terubuk teruk teruna terung teruntum terus terusi tesis tetangga tetikus tewas tiada tiak tiam
-tiang tiap tiarap tiba tibi tidak tidur tiga tikai tikam tikar tikas tiket tiki tikus tilam
-tilan tilawah tilik tima timah timang timba timbal timbang timbul timbun timbus timun timur tin
-tindak tindan tindas tindih tindik tinggal tinggi tinggung tingkah tingkal tingkap tingkat
-tingkil tingting tinjau tinju tinta tinting tipikal tipis tipu tirai tiram tiri tiris tiru tiruk
-tirus tisu titah titi titian titik titip titir titis tiup tiupan tobak toblos todak todi togel
-togok tohmah tohor tokak tokek tokoh tokok tokong tolak toleh toleransi tolol tolong toman
-tomato tombak tombol tombong tomok tompok tompong tong tonggak tonggeng tonggok tonggos tongkah
-tongkang tongkat tongkeng tongkol tongkrong tongsan tongtong tonik tonjol tonton topang topaz
-topdal topeng topi topong torak toreh torek tores toro toti totok toyoh toyol tradisi tragedi
-trak traktor transaksi transisi transit trauma trek treler tren trend tribulasi tribunal trik
-trofi troli trompet tropika tua tuah tuai tuak tuala tualang tuan tuang tuanku tuap tuar tuas
-tuba tuban tubi tubir tubuh tuding tuduh tudung tugal tugas tugasan tugu tuhan tuju tujuan tujuh
-tukak tukal tukam tukang tukar tukas tukik tukil tukul tukun tukus tulang tular tulat tulen tuli
-tulis tulisan tulus tumbal tumbang tumbar tumbesar tumbuh tumbuk tumbung tumis tumit tumpah
-tumpak tumpang tumpas tumpat tumpu tumpul tumpung tumpur tumus tunai tunak tunam tunang tunas
-tunda tunduk tundun tungau tunggak tunggang tunggu tunggul tungir tungku tungkup tungkus tunjal
-tunjam tunjang tunjuk tunjung tuntas tuntun tuntung tuntut tunu tupai tura turap turas turi
-turis turpentin turun turus turut tusuk tut tutorial tutuh tutup tutur uak uam uan uang uap uar
-uba ubah ubai uban ubar ubat ubi ubin ubun ubung ubur ucap ucu uda udang udara udat uduk ufuk
-ugut uja ujar uji ujian ujul ukir ukup ukur ulah ulam ulama ulang ulap ular ulas ulat uli ulik
-ulit ulu ulung ulur umang umat umbai umbar umbi umbra umbuk umbul umbut umpama umpan umpat umpet
-umpil umpuk umrah umum umur una unam uncang undak undan undang undi unduk undur unggas unggis
-unggul unggun ungit ungkai ungkal ungkap ungkil ungkit ungku ungkur ungu unik uniseks unit
-universiti unjam unjuk unjung unjur unjut unta untai untal unting untuk untung untut upacara
-upah upam upar upaya upih upik ura urai uran urap uras urat uri urian uring urip uritan urna
-urung urup urus urut usah usaha usahawan usalli usang usap usia usik usir usrah ustaz ustazah
-usul usung usus uswah utama utara utas utuh utus uzur vaksin vakum valid van vanila variasi vas
-vektor versi veteran veto video vila virus visa visi visual vitamin vokal vokasional voltan
-volum waad wabak wad wadah wadar wadas wadi wafak wafat waja wajah wajan wajar wajib wakaf wakil
-waktu walau walaupun waled walhal wali walimah wang wangi wangkang wangsa wanita wap warak waran
-warangan waras warga warganegara wari warid waris warkah warna warta wartawan warung wasangka
-wasi wasiat wasilah wasir wasit waspada waswas watak watan watikah wau wawancara wawasan wayang
-wayar wazir weh wejang wenang wibawa widuri wihara wijaya wijen wila wilayah windu wira wirama
-wirawan wirid wisel wisma wisuda witir wizurai wong wuduk wujud wukuf yakin yakini yakjuj yakni
-yakut yang yap yatim yaum yayasan yis yodium yoga yogia yojana yuran zabah zadah zahid zahir
-zaitun zakat zalim zaman zamrud zamzam zapin ziarah zikir zindik zirafah zirah zohal zohor zon
-zoo zuhal zuhud zuhur zuriat
+ternak teroka terompah terong teropong terowong terpa terpaksa terpal terperanjat tersenyum
+tertawa tertib terubuk teruk teruna terung teruntum terus terusi tesis tetangga tetikus tewas
+tiada tiak tiam tiang tiap tiarap tiba tibi tidak tidur tiga tikai tikam tikar tikas tiket tiki
+tikus tilam tilan tilawah tilik tima timah timang timba timbal timbang timbul timbun timbus
+timun timur tin tindak tindan tindas tindih tindik tinggal tinggi tinggung tingkah tingkal
+tingkap tingkat tingkil tingting tinjau tinju tinta tinting tipikal tipis tipu tirai tiram tiri
+tiris tiru tiruk tirus tisu titah titi titian titik titip titir titis tiup tiupan tobak toblos
+todak todi togel togok tohmah tohor tokak tokek tokoh tokok tokong tolak toleh toleransi tolol
+tolong toman tomato tombak tombol tombong tomok tompok tompong tong tonggak tonggeng tonggok
+tonggos tongkah tongkang tongkat tongkeng tongkol tongkrong tongsan tongtong tonik tonjol tonton
+topang topaz topdal topeng topi topong torak toreh torek tores toro toti totok toyoh toyol
+tradisi tragedi trak traktor transaksi transisi transit trauma trek treler tren trend tribulasi
+tribunal trik trofi troli trompet tropika tua tuah tuai tuak tuala tualang tuan tuang tuanku
+tuap tuar tuas tuba tuban tubi tubir tubuh tuding tuduh tudung tugal tugas tugasan tugu tuhan
+tuju tujuan tujuh tukak tukal tukam tukang tukar tukas tukik tukil tukul tukun tukus tulang
+tular tulat tulen tuli tulis tulisan tulus tumbal tumbang tumbar tumbesar tumbuh tumbuk tumbung
+tumis tumit tumpah tumpak tumpang tumpas tumpat tumpu tumpul tumpung tumpur tumus tunai tunak
+tunam tunang tunas tunda tunduk tundun tungau tunggak tunggang tunggu tunggul tungir tungku
+tungkup tungkus tunjal tunjam tunjang tunjuk tunjung tuntas tuntun tuntung tuntut tunu tupai
+tura turap turas turi turis turpentin turun turus turut tusuk tut tutorial tutuh tutup tutur uak
+uam uan uang uap uar uba ubah ubai uban ubar ubat ubi ubin ubun ubung ubur ucap ucu uda udang
+udara udat uduk ufuk ugut uja ujar uji ujian ujul ukir ukup ukur ulah ulam ulama ulang ulap ular
+ulas ulat uli ulik ulit ulu ulung ulur umang umat umbai umbar umbi umbra umbuk umbul umbut
+umpama umpan umpat umpet umpil umpuk umrah umum umur una unam uncang undak undan undang undi
+unduk undur unggas unggis unggul unggun ungit ungkai ungkal ungkap ungkil ungkit ungku ungkur
+ungu unik uniseks unit universiti unjam unjuk unjung unjur unjut unta untai untal unting untuk
+untung untut upacara upah upam upar upaya upih upik ura urai uran urap uras urat uri urian uring
+urip uritan urna urung urup urus urut usah usaha usahawan usalli usang usap usia usik usir usrah
+ustaz ustazah usul usung usus uswah utama utara utas utuh utus uzur vaksin vakum valid van
+vanila variasi vas vektor versi veteran veto video vila virus visa visi visual vitamin vokal
+vokasional voltan volum waad wabak wad wadah wadar wadas wadi wafak wafat waja wajah wajan wajar
+wajib wakaf wakil waktu walau walaupun waled walhal wali walimah wang wangi wangkang wangsa
+wanita wap warak waran warangan waras warga warganegara wari warid waris warkah warna warta
+wartawan warung wasangka wasi wasiat wasilah wasir wasit waspada waswas watak watan watikah wau
+wawancara wawasan wayang wayar wazir weh wejang wenang wibawa widuri wihara wijaya wijen wila
+wilayah windu wira wirama wirawan wirid wisel wisma wisuda witir wizurai wong wuduk wujud wukuf
+yakin yakini yakjuj yakni yakut yang yap yatim yaum yayasan yis yodium yoga yogia yojana yuran
+zabah zadah zahid zahir zaitun zakat zalim zaman zamrud zamzam zapin ziarah zikir zindik zirafah
+zirah zohal zohor zon zoo zuhal zuhud zuhur zuriat
 `;

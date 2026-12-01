@@ -401,6 +401,7 @@
       "bina-kata/js/rules.js",
       "shared/rng.js",
       "bina-kata/js/words.js",
+      "bina-kata/js/affixed.js",
       "bina-kata/js/dictionary.js",
       "bina-kata/js/sound.js",
       "shared/appswarga.js",

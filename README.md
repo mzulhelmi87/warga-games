@@ -770,16 +770,17 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   lights the first three letters of the longest listed word left (no randomness, so a Cabaran
   Harian board shuffles the same for everyone). A round is capped at 6,000, and never sends more
   than 150 a second of play.
-- The word list (`bina-kata/js/words.js`, about 8,100 roots, everyday things such as bas,
-  kucing, komputer and kantin among them, and common affixed words in their own right: makanan,
-  pakaian, pelajar, perpustakaan…). `dictionary.js` also counts **meN-** (MENULIS, MEMBACA) and
-  **ber-** (BERJALAN) on roots of 4 to 8 letters that don't already begin like an affix: about 5%
-  of the words on a board. Blanket se-, ke-, di-, ter-, peN-, -an, -kan and -i made more
-  non-words than words (SEKIAI, KAYUI, UTARAAN, DIANAK, PENGUSAL, TERTERBANG) and are out; an
-  affixed word that is a word belongs in `words.js`. Nothing over 12 letters. Petunjuk and the
-  words missed come from `words.js` only. Clitics (-ku, -mu, -nya, -lah, -kah, -tah) don't count.
-  Crude and offensive roots are left out. **The list is a draft (a few meN-/ber- forms on rare
-  roots, e.g. MENGAKAK, aren't words): have it reviewed before launch.**
+- Two word lists, and nothing built by rule. `bina-kata/js/words.js` (about 8,300 words): roots,
+  everyday things such as bas, kucing, komputer and kantin, common affixed words in their own
+  right (makanan, pakaian, pelajar, perpustakaan) and everyday verbs (menulis, membaca, bermain,
+  berjalan, bekerja). `bina-kata/js/affixed.js` (3,953 words): Malay words as they're written,
+  affixed forms among them (pengalaman, kebersihan, memerlukan), from **malaytextr**'s
+  `malayrootwords` ([zahiernasrudin/malaytextr](https://github.com/zahiernasrudin/malaytextr),
+  MIT licence, © 2021 Zahier Nasrudin; the notice is in the file). About 11,800 words in all.
+  Building affixed forms by rule (se-, ke-, di-, ber-, ter-, meN-, peN-, -an, -kan, -i) made more
+  non-words than words (SEKIAI, KAYUI, UTARAAN, BERANA, MENGAKAK), so the game accepts, offers
+  and hints only listed words. Nothing over 12 letters; no clitic forms (-ku, -mu, -nya, -lah,
+  -kah, -tah). **The lists are a draft: have them reviewed before launch.**
 - New boards plant up to three everyday words (5–7 letters) and fill the rest to a Malay letter
   mix; of 15 tries the richest board is kept (at least 30 words on every tested seed). The result
   shows the words found and the 12 longest ones missed. Synthesised sounds with a **Bunyi** switch.
