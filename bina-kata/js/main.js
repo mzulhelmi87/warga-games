@@ -301,7 +301,8 @@ function renderBoard(animate = false) {
   const r = session.r;
   const grid = $('#bk-grid');
   tiles = r.board.map((ch, i) => {
-    const t = h('button', `bk-tile${animate && !reduceMotion() ? ' deal' : ''}`, ch);
+    const t = h('button', `bk-tile${animate && !reduceMotion() ? ' deal' : ''}`);
+    t.append(h('span', 'bk-ch', ch)); // the letter sits above the Leret beam; the tile, below it
     t.type = 'button';
     t.dataset.index = String(i);
     t.style.setProperty('--d', `${(i * 0.02).toFixed(2)}s`);
@@ -405,15 +406,100 @@ function renderPath() {
   if (s.r.foundSet.has(w)) { pill.dataset.state = 'dup'; pts.textContent = 'Sudah ada'; } else if (w.length >= 3 && s.r.dict.isWord(w)) { pill.dataset.state = 'ok'; pts.textContent = `+${wordScore(w.length)}`; } else pts.textContent = `${wordScore(w.length)} mata`;
 }
 
-function drawLine() {
-  const path = session?.path ?? [];
+// Leret's look, in the theme's own colour (it follows the AppsWarga theme): a glowing beam with
+// light flowing along it toward the finger, a ring round every letter it passes, and a loose end that
+// follows the finger. The letters stay above the beam. Joining a letter sends a ring out from it. A word sent flashes light along
+// the beam and throws sparks from its letters; a wrong one breaks into dots and drops.
+const SVG = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs = {}) {
+  const el = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  return el;
+}
+const pointsOf = (at) => at.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+const dropAfter = (anim, el) => anim.finished.then(() => el.remove(), () => el.remove());
+
+/** A tile's centre, in the board's own coordinates (the line's SVG covers the board). */
+function centreOf(i) {
   const box = $('#bk-board').getBoundingClientRect();
-  const pts = path.length < 2 ? '' : path.map((i) => {
-    const r = tiles[i].getBoundingClientRect();
-    return `${(r.left - box.left + r.width / 2).toFixed(1)},${(r.top - box.top + r.height / 2).toFixed(1)}`;
-  }).join(' ');
-  $('#bk-line-core').setAttribute('points', pts);
-  $('#bk-line-glow').setAttribute('points', pts);
+  const r = tiles[i].getBoundingClientRect();
+  return [r.left - box.left + r.width / 2, r.top - box.top + r.height / 2];
+}
+
+let nodeCount = 0; // nodes drawn last time, so only a new one pops in
+function drawLine() {
+  const s = session;
+  const path = s?.path ?? [];
+  const at = path.map(centreOf);
+  const pts = at.length < 2 ? '' : pointsOf(at);
+  for (const id of ['#bk-line-glow', '#bk-line-core', '#bk-line-flow']) $(id).setAttribute('points', pts);
+  // The beam brightens while it spells a new word, and dims on one already found.
+  const w = path.length >= 3 ? wordOf(s.r, path) : '';
+  $('#bk-line').dataset.state = !w ? '' : s.r.foundSet.has(w) ? 'dup' : s.r.dict.isWord(w) ? 'ok' : '';
+  $('#bk-nodes').replaceChildren(...at.map(([x, y], k) => {
+    const head = k === at.length - 1;
+    const r = tiles[path[k]].getBoundingClientRect().width * (head ? 0.36 : 0.32);
+    return svgEl('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1), class: `bk-node${head ? ' head' : ''}${k >= nodeCount ? ' new' : ''}` });
+  }));
+  nodeCount = at.length;
+  drawTail();
+}
+
+/** The loose end of the beam, from the last letter to the finger, while dragging. */
+function drawTail() {
+  const s = session;
+  const tail = $('#bk-line-tail');
+  if (!s?.dragging || !s.finger || !s.path.length) { tail.setAttribute('visibility', 'hidden'); return; }
+  const [x1, y1] = centreOf(s.path[s.path.length - 1]);
+  const [x2, y2] = s.finger;
+  for (const [k, v] of Object.entries({ x1, y1, x2, y2 })) tail.setAttribute(k, v.toFixed(1));
+  tail.setAttribute('visibility', Math.hypot(x2 - x1, y2 - y1) < 16 ? 'hidden' : 'visible');
+}
+
+/** A ring out of a letter as the beam takes it. */
+function ripple(i) {
+  if (reduceMotion()) return;
+  const [x, y] = centreOf(i);
+  const r = tiles[i].getBoundingClientRect().width * 0.45;
+  const ring = svgEl('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1), class: 'bk-ripple' });
+  $('#bk-fx').append(ring);
+  dropAfter(ring.animate([{ transform: 'scale(0.5)', opacity: 0.9 }, { transform: 'scale(1.3)', opacity: 0 }],
+    { duration: 420, easing: 'cubic-bezier(.2,.7,.3,1)' }), ring);
+}
+
+/** What's left of a sent beam: a flash of light and sparks (ok), or dots that drop (bad, dup). */
+function beamEnd(path, kind) {
+  if (reduceMotion() || path.length < 2) return;
+  const at = path.map(centreOf);
+  const fx = $('#bk-fx');
+  const g = svgEl('g', { class: `bk-ghost ${kind}` });
+  const beam = svgEl('polyline', { points: pointsOf(at), pathLength: 100, class: 'bk-ghost-beam' });
+  g.append(beam);
+  fx.append(g);
+  if (kind !== 'ok') {
+    beam.animate([{ strokeDasharray: '100 0' }, { strokeDasharray: '0.1 7' }], { duration: 280, easing: 'ease-out', fill: 'forwards' });
+    dropAfter(g.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(0)', opacity: 1, offset: 0.4 }, { transform: 'translateY(16px)', opacity: 0 }],
+      { duration: 560, easing: 'ease-in' }), g);
+    return;
+  }
+  const flashLine = svgEl('polyline', { points: pointsOf(at), pathLength: 100, class: 'bk-ghost-flash' });
+  g.append(flashLine);
+  const run = 140 + path.length * 45;
+  flashLine.animate([{ strokeDashoffset: 18 }, { strokeDashoffset: -100 }], { duration: run, easing: 'ease-in', fill: 'forwards' });
+  dropAfter(g.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], { duration: run + 260 }), g);
+  // Sparks: five small dots out of each letter, in turn as the light passes it.
+  at.forEach(([x, y], k) => {
+    for (let n = 0; n < 5; n++) {
+      const a = (n / 5) * Math.PI * 2 + k * 0.9;
+      const d = 20 + (n % 2) * 10;
+      const spark = svgEl('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: n % 2 ? 2.4 : 3.2, class: 'bk-spark' });
+      fx.append(spark);
+      dropAfter(spark.animate([
+        { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+        { transform: `translate(${(Math.cos(a) * d).toFixed(1)}px, ${(Math.sin(a) * d).toFixed(1)}px) scale(0.2)`, opacity: 0 },
+      ], { duration: 480, delay: (run * k) / path.length, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' }), spark);
+    }
+  });
 }
 
 /** Shows a message in the preview for a moment (ok, dup or bad), with a pop or a shake. */
@@ -457,6 +543,7 @@ function send() {
   renderPath();
   if (path.length < 2) return; // a single tap while dragging is no try
   const res = submit(s.r, path, Date.now());
+  beamEnd(path, res.result === 'ok' ? 'ok' : res.result === 'dup' ? 'dup' : 'bad');
   if (res.result === 'short') { playSound('miss'); flash(`${res.word}: sekurang-kurangnya 3 huruf`, null, 'bad'); renderStreak(); return; }
   if (res.result === 'dup') { playSound('miss'); flash(res.word, 'Sudah ada', 'dup'); renderStreak(); return; }
   if (res.result !== 'ok') { playSound('miss'); appsWargaHaptic('notification', 'warning'); flash(`${res.word}: tiada dalam kamus`, null, 'bad'); renderStreak(); return; }
@@ -513,23 +600,32 @@ function onDown(e) {
   s.dragging = true;
   s.pointer = e.pointerId;
   s.path = [hit];
+  s.finger = fingerAt(e);
   playSound('pop', 1);
   renderPath();
+  ripple(hit);
+}
+
+/** Where the finger is, in the board's coordinates (for the beam's loose end). */
+function fingerAt(e) {
+  const box = $('#bk-board').getBoundingClientRect();
+  return [e.clientX - box.left, e.clientY - box.top];
 }
 
 function onMove(e) {
   const s = session;
   if (!s?.dragging || e.pointerId !== s.pointer || !playing()) return;
   e.preventDefault();
+  s.finger = fingerAt(e);
   const hit = tileAt(e.clientX, e.clientY, true);
-  if (hit < 0) return;
   const path = s.path, last = path[path.length - 1];
-  if (hit === last) return;
+  if (hit < 0 || hit === last) { drawTail(); return; }
   if (path.length >= 2 && hit === path[path.length - 2]) path.pop();
   else if (!path.includes(hit) && adjacent(last, hit)) path.push(hit);
-  else return;
+  else { drawTail(); return; }
   playSound('pop', path.length);
   renderPath();
+  if (path[path.length - 1] === hit) ripple(hit);
 }
 
 function onUp(e) {
@@ -543,6 +639,7 @@ function onUp(e) {
   if (!s?.dragging || e.pointerId !== s.pointer) return;
   s.dragging = false;
   s.pointer = null;
+  s.finger = null;
   if (playing()) send();
   else clearPath();
 }

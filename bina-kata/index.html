@@ -166,7 +166,10 @@
       </div>
 
       <div class="bk-board" id="bk-board" data-own-touch>
-        <svg class="bk-line" id="bk-line" aria-hidden="true"><polyline id="bk-line-glow" points=""/><polyline id="bk-line-core" points=""/></svg>
+        <svg class="bk-line" id="bk-line" aria-hidden="true">
+          <defs><filter id="bk-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter></defs>
+          <polyline id="bk-line-glow" points="" filter="url(#bk-blur)"/><line id="bk-line-tail"/><polyline id="bk-line-core" points=""/><polyline id="bk-line-flow" points=""/><g id="bk-nodes"></g><g id="bk-fx"></g>
+        </svg>
         <div class="bk-grid" id="bk-grid" role="group" aria-label="Papan huruf 4 kali 4"></div>
         <div class="bk-overlay" id="overlay" hidden>
           <p>Rehat</p>
