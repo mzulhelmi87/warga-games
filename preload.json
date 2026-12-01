@@ -404,6 +404,8 @@
       "bina-kata/js/dictionary.js",
       "bina-kata/js/sound.js",
       "shared/appswarga.js",
+      "shared/touch-buttons.js",
+      "shared/icons.js",
       "shared/arked-link.js",
       "shared/profile.js",
       "shared/shared-store.js",

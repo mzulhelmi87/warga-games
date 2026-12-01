@@ -2,10 +2,9 @@
 // (so the board solver and Petunjuk know them too), and a checker for other affixed words a
 // player may trace. Pure, no DOM: unit-tested in tests/rules.test.mjs.
 //
-// Words are upper case, A–Z, 3 to 12 letters in the solver's list. The checker also accepts a
-// root with a prefix (se-, ke-, di-, ber-/be-, ter-/te-, per-/pe-, meN-/peN- as DBP's
-// morphophonemic rules give them), a suffix (-an, -kan, -i), or both. Clitics (-ku, -mu, -nya,
-// -lah, -kah, -tah) don't count: a dictionary doesn't list BADANMU or MAKANLAH as words.
+// Words are upper case, A–Z, 3 to 12 letters. Accepted: the roots, and their clearest affixed
+// forms (affixedForms: meN- and ber- on roots of 4 to 8 letters). Clitics
+// (-ku, -mu, -nya, -lah, -kah, -tah) don't count: a dictionary doesn't list BADANMU or MAKANLAH.
 
 const MIN = 3;
 const MAX = 12;
@@ -19,66 +18,43 @@ function insert(trie, word) {
 }
 
 /**
- * The common affixed forms of a root, as the solver should know them: short prefixes on roots
- * up to 6 letters, ber-/ter- up to 5, suffixes and meN-/peN- on 4 to 6 letters.
+ * Roots that already begin like an affix take no further prefix (no TERTERBANG, SESEKOLAH,
+ * PERPERANG): too many stacked forms aren't words.
+ */
+const AFFIX_START = /^(BER|BE|TER|PER|PE|ME|DI|KE|SE)/;
+
+/** meN- and peN- as DBP's sound rules give them: [meN-form, peN-form], or null. */
+function nasal(r) {
+  const first = r[0];
+  const rest = r.slice(1);
+  const vowelNext = VOWELS.includes(r[1] ?? '');
+  if ('LMNRWY'.includes(first)) return [`ME${r}`, `PE${r}`];
+  if (first === 'B' || first === 'F') return [`MEM${r}`, `PEM${r}`];
+  if (first === 'P' && vowelNext) return [`MEM${rest}`, `PEM${rest}`];
+  if ('CDJZ'.includes(first)) return [`MEN${r}`, `PEN${r}`];
+  if (first === 'T' && vowelNext) return [`MEN${rest}`, `PEN${rest}`];
+  if ('AEIOUGH'.includes(first)) return [`MENG${r}`, `PENG${r}`];
+  if (first === 'K' && vowelNext) return [`MENG${rest}`, `PENG${rest}`];
+  if (first === 'S' && vowelNext) return [`MENY${rest}`, `PENY${rest}`];
+  return null;
+}
+
+/**
+ * The affixed forms of a root the game accepts: only meN- (MENULIS) and ber- (BERJALAN), on
+ * roots of 4 to 8 letters. di- and peN- need a verb (on every root they made DIANAK and
+ * PENGUSAL); the common peN- words (PENULIS, PEMBACA, PELAJAR) are in words.js. Suffixes need to
+ * know which
+ * roots are verbs: blanket -an made UTARAAN and DUTAAN, -i KAYUI and SURAUI; blanket se-, ke- and
+ * ter- made SEKIAI, KEBAGAS and TERBASA. Those, and affixes on short roots, are out. Affixed words
+ * that are words in their own right (PAKAIAN, MAKANAN, PENULISAN) belong in words.js.
  */
 export function affixedForms(r) {
   const out = [];
-  if (r.length < 3 || r.length > 7) return out;
-  if (r.length <= 6) out.push(`SE${r}`, `DI${r}`, `KE${r}`);
-  if (r.length <= 5) out.push(r.startsWith('R') ? `BE${r}` : `BER${r}`, r.startsWith('R') ? `TE${r}` : `TER${r}`);
-  if (r.length >= 4 && r.length <= 6) {
-    out.push(`${r}AN`, `${r}KAN`);
-    if (!r.endsWith('I')) out.push(`${r}I`);
-    const first = r[0];
-    const rest = r.slice(1);
-    const vowelNext = VOWELS.includes(r[1] ?? '');
-    if ('LMNRWY'.includes(first)) out.push(`ME${r}`);
-    else if (first === 'B' || first === 'F') out.push(`MEM${r}`, `PEM${r}`);
-    else if (first === 'P' && vowelNext) out.push(`MEM${rest}`, `PEM${rest}`);
-    else if ('CDJZ'.includes(first)) out.push(`MEN${r}`, `PEN${r}`);
-    else if (first === 'T' && vowelNext) out.push(`MEN${rest}`, `PEN${rest}`);
-    else if ('AEIOUGH'.includes(first)) out.push(`MENG${r}`, `PENG${r}`);
-    else if (first === 'K' && vowelNext) out.push(`MENG${rest}`, `PENG${rest}`);
-    else if (first === 'S' && vowelNext) out.push(`MENY${rest}`, `PENY${rest}`);
-  }
+  if (r.length < 4 || r.length > 8 || AFFIX_START.test(r)) return out;
+  out.push(r.startsWith('R') ? `BE${r}` : `BER${r}`);
+  const n = nasal(r);
+  if (n) out.push(n[0]);
   return out;
-}
-
-/** Whether `word` is a prefix on something `ok` accepts (as the root's form after the prefix). */
-function prefixed(word, ok) {
-  const starts = (...ps) => ps.some((p) => word.startsWith(p));
-  if (starts('SE', 'KE', 'DI') && word.length >= 5 && ok(word.slice(2))) return true;
-  if (starts('BER', 'TER', 'PER') && word.length >= 6 && ok(word.slice(3))) return true;
-  if (starts('BE', 'TE', 'PE') && word.length >= 6 && ok(word.slice(2))) return true;
-  // meny-/peny-: s drops (menyapu ← sapu)
-  if (starts('MENY', 'PENY') && word.length >= 6) {
-    const sub = word.slice(4);
-    if (ok(`S${sub}`) || ok(sub)) return true;
-  }
-  // meng-/peng-: vowels, g, h, or k drops (mengawal ← kawal)
-  if (starts('MENG', 'PENG') && word.length >= 6) {
-    const sub = word.slice(4);
-    if (ok(sub) || ok(`K${sub}`)) return true;
-  }
-  // menge-/penge-: one-syllable roots (mengecat)
-  if (starts('MENGE', 'PENGE') && word.length >= 8 && ok(word.slice(5))) return true;
-  // mem-/pem-: b, f, or p drops (memilih ← pilih)
-  if (starts('MEM', 'PEM') && word.length >= 6) {
-    const sub = word.slice(3);
-    if (ok(sub) || ok(`P${sub}`)) return true;
-  }
-  // men-/pen-: c, d, j, z, or t drops (menulis ← tulis)
-  if (starts('MEN', 'PEN') && word.length >= 6) {
-    const sub = word.slice(3);
-    if (ok(sub) || ok(`T${sub}`)) return true;
-  }
-  // me-: l, m, n, r, w, y (melukis ← lukis)
-  if (word.startsWith('ME') && word.length >= 6) {
-    const sub = word.slice(2);
-    if (sub.length >= 3 && 'LMNRWY'.includes(sub[0]) && ok(sub)) return true;
-  }
-  return false;
 }
 
 /** Builds the dictionary from the word list's text (whitespace-separated words). */
@@ -97,38 +73,13 @@ export function createDictionary(text) {
   }
   for (const r of [...roots]) for (const w of affixedForms(r)) add(w);
 
-  const root3 = (w) => w.length >= 3 && roots.has(w);
-  const root4 = (w) => w.length >= 4 && roots.has(w);
-  /** A root, or a root with a prefix, suffix or both. */
-  function stemOrAffixed(w) {
-    if (w.length < MIN) return false;
-    if (words.has(w)) return true;
-    if (prefixed(w, root3)) return true;
-    if (w.endsWith('KAN') && w.length >= 6) {
-      const base = w.slice(0, -3);
-      if (root3(base) || prefixed(base, root3)) return true;
-    }
-    if (w.endsWith('AN') && w.length >= 5) {
-      const base = w.slice(0, -2);
-      if (root3(base) || prefixed(base, root3)) return true;
-    }
-    if (w.endsWith('I') && w.length >= 5) {
-      const base = w.slice(0, -1);
-      if (root4(base) || prefixed(base, root3)) return true;
-    }
-    return false;
-  }
-
-  const seen = new Map();
-  /** Whether a traced word counts (case-insensitive). */
+  /**
+   * Whether a traced word counts (case-insensitive): a root, or one of its affixed forms above.
+   * One list for everything: the board's solver, the hints and this check always agree.
+   */
   function isWord(raw) {
     const w = String(raw).toUpperCase();
-    if (w.length < MIN || !/^[A-Z]+$/.test(w)) return false;
-    if (words.has(w)) return true;
-    if (seen.has(w)) return seen.get(w);
-    const ok = stemOrAffixed(w);
-    seen.set(w, ok);
-    return ok;
+    return w.length >= MIN && w.length <= MAX && words.has(w);
   }
 
   return { roots, words, trie, isWord };

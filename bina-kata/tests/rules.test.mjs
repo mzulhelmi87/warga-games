@@ -3,8 +3,7 @@ import assert from 'node:assert/strict';
 import { WORDS } from '../js/words.js';
 import { createDictionary, affixedForms } from '../js/dictionary.js';
 import {
-  CELLS, NEIGHBORS, HINTS, MAX_POINTS, MAX_POINTS_PER_SEC, adjacent, validPath, wordScore, stars, plantWord, solve,
-  makeBoard, newRound, submit, hint, shuffleRound, summary, dailySeed, expireStreak, remaining, wordOf, STREAK_MS,
+  CELLS, NEIGHBORS, HINTS, MAX_POINTS, MAX_POINTS_PER_SEC, adjacent, validPath, wordScore, stars, plantWord, solve, makeBoard, newRound, submit, hint, shuffleRound, summary, dailySeed, expireStreak, remaining, wordOf, STREAK_MS,
 } from '../js/rules.js';
 import { mulberry32 } from '../../shared/rng.js';
 
@@ -22,10 +21,32 @@ test('crude words are left out, with their affixed forms', () => {
 });
 
 test('roots and affixed words count; nonsense does not', () => {
-  for (const w of ['sela', 'loket', 'rumah', 'menulis', 'memilih', 'mengawal', 'menyapu', 'melukis', 'bermain', 'pakaian', 'kerjakan', 'BACA']) {
+  for (const w of ['sela', 'loket', 'rumah', 'menulis', 'memilih', 'mengawal', 'menyapu', 'melukis', 'bermain', 'berjalan', 'penulis', 'pelajar', 'pakaian', 'makanan', 'BACA']) {
     assert.ok(dict.isWord(w), w);
   }
   for (const w of ['xyzq', 'mekan', 'ab', '', 'rumah1']) assert.equal(dict.isWord(w), false, w);
+});
+
+test('no blanket se-, ke-, ter- or -i, no stacked prefixes, nothing over 12 letters', () => {
+  // Built from real roots, but not words: what the old blanket rules let through.
+  for (const w of ['kayui', 'suraui', 'sekiai', 'kebagas', 'terbasa', 'utaraan', 'dutaan', 'pengusal', 'dianak', 'dipaha', 'terterbang', 'sesekolah', 'perperang', 'disuraui', 'kekayui']) {
+    assert.equal(dict.isWord(w), false, w);
+  }
+  assert.equal(dict.isWord('memperkenalkan'), false, 'longer than 12 letters');
+  // Prefixes go only on roots of 4 to 8 letters that don't already begin like an affix.
+  assert.deepEqual(affixedForms('TAS'), []);
+  assert.deepEqual(affixedForms('TERBANG'), []);
+  for (const r of ['TULIS', 'JALAN', 'BACA']) for (const f of affixedForms(r)) assert.match(f, /^(BER?|ME)/, f);
+});
+
+test('hints and the words to try come from the word list itself, never a built form', () => {
+  const round = newRound({ seed: 12345, seconds: 90, dict });
+  const listed = (w) => dict.roots.has(w);
+  for (let i = 0; i < 3; i++) {
+    const h = hint(round);
+    if (h) assert.ok(listed(h.word), h.word);
+  }
+  for (const m of summary(round).missed) assert.ok(listed(m.word), m.word);
 });
 
 test('clitics (-ku, -mu, -nya, -lah, -kah, -tah) are not words of their own', () => {

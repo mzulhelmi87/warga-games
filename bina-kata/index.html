@@ -21,6 +21,8 @@
   <link rel="modulepreload" href="js/dictionary.js">
   <link rel="modulepreload" href="js/sound.js">
   <link rel="modulepreload" href="../shared/appswarga.js">
+  <link rel="modulepreload" href="../shared/touch-buttons.js">
+  <link rel="modulepreload" href="../shared/icons.js">
   <link rel="modulepreload" href="../shared/arked-link.js">
   <link rel="modulepreload" href="../shared/profile.js">
   <link rel="modulepreload" href="../shared/shared-store.js">
@@ -149,7 +151,7 @@
         </div>
         <div class="bk-hud-cell bk-hud-end">
           <small id="hud-goal">0 / 5 kata</small>
-          <span class="bk-stars" id="hud-stars" aria-label="0 daripada 3 bintang"><i>★</i><i>★</i><i>★</i></span>
+          <span class="bk-stars" id="hud-stars" role="img" aria-label="0 daripada 3 bintang"><i>★</i><i>★</i><i>★</i></span>
         </div>
       </div>
       <div class="bk-timer" aria-hidden="true"><i id="hud-bar"></i></div>
@@ -160,7 +162,7 @@
         <div class="bk-floats" id="floats"></div>
       </div>
 
-      <div class="bk-board" id="bk-board">
+      <div class="bk-board" id="bk-board" data-own-touch>
         <svg class="bk-line" id="bk-line" aria-hidden="true"><polyline id="bk-line-glow" points=""/><polyline id="bk-line-core" points=""/></svg>
         <div class="bk-grid" id="bk-grid" role="group" aria-label="Papan huruf 4 kali 4"></div>
         <div class="bk-overlay" id="overlay" hidden>
@@ -207,7 +209,7 @@
         <img class="res-icon" src="icon.svg" alt="" width="72" height="72">
         <h2 id="res-title"></h2>
         <p id="res-detail"></p>
-        <span class="bk-stars bk-res-stars" id="res-stars" aria-label="0 daripada 3 bintang"><i>★</i><i>★</i><i>★</i></span>
+        <span class="bk-stars bk-res-stars" id="res-stars" role="img" aria-label="0 daripada 3 bintang"><i>★</i><i>★</i><i>★</i></span>
         <div class="score" id="res-score"></div>
         <dl class="bk-res-stats">
           <div><dt>Kata</dt><dd id="res-count">0</dd></div>
@@ -226,6 +228,7 @@
         <div class="res-submit" id="res-submit" role="status"></div>
         <div class="puzzle-actions">
           <button type="button" class="btn btn-primary" id="res-again">Main Lagi</button>
+          <button type="button" class="btn btn-ghost" id="res-share">Kongsi</button>
           <button type="button" class="btn btn-ghost" id="res-board">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Papan Markah
@@ -294,11 +297,10 @@
   <dialog id="dlg-help" class="dialog">
     <h2>Cara Bermain</h2>
     <ol class="help-list">
-      <li><b>Leret</b> huruf bersebelahan (pepenjuru juga) dan lepaskan jari untuk menghantar kata 3 huruf atau lebih. Setiap jubin sekali sahaja dalam satu kata.</li>
-      <li><b>Ketik</b>: pilih huruf satu demi satu, kemudian <b>Hantar kata</b>. Leret balik atau ketik huruf terakhir untuk membatalkannya.</li>
-      <li>Kata dasar dan kata berimbuhan (cth. <b>menulis</b>, <b>pakaian</b>) diterima. Markah: 3 huruf 10, 4 huruf 25, 5 huruf 50, 6 huruf 90, 7 huruf 140, 8 huruf 200 ke atas.</li>
-      <li>Bina 5, 10 dan 15 kata untuk tiga bintang. <b>Kocok</b> menyusun semula huruf; <b>Petunjuk</b> (3 setiap pusingan) menunjukkan permulaan satu kata.</li>
-      <li><b>Cabaran Harian</b>: papan yang sama untuk semua, 90 saat, satu cubaan sehari. Masa terus berjalan jika anda keluar.</li>
+      <li><b>Leret</b> huruf bersebelahan (pepenjuru juga) untuk membina kata 3 huruf atau lebih, atau pilih <b>Ketik</b> untuk memilih huruf satu demi satu. Setiap huruf sekali sahaja.</li>
+      <li>Kata dasar dan kata berimbuhan seperti <b>menulis</b> dan <b>berjalan</b> diterima. Kata panjang lebih banyak markah.</li>
+      <li><b>Kocok</b> menyusun semula huruf. <b>Petunjuk</b> (3 kali) menunjukkan permulaan satu kata.</li>
+      <li><b>Cabaran Harian</b>: papan sama untuk semua, 90 saat, satu cubaan sehari.</li>
     </ol>
     <div class="dialog-actions">
       <button type="button" class="btn btn-primary" id="help-close">Faham!</button>

@@ -212,14 +212,26 @@ export function expireStreak(round, now) {
 export const remaining = (round) => [...round.solutions.keys()].filter((w) => !round.foundSet.has(w));
 
 /**
- * Petunjuk: one of the 8 longest words not yet found, with its path (the game lights its first
- * three letters). Null when none are left or the hints are used up.
+ * Words on the board not yet found that are in the word list itself (not built with a prefix):
+ * what the game suggests (Petunjuk, "Kata yang boleh dicuba"), so it never offers a doubtful
+ * form. Longest first.
+ */
+const suggestable = (round) => {
+  const left = remaining(round);
+  const listed = round.dict.roots ? left.filter((w) => round.dict.roots.has(w)) : left;
+  return (listed.length ? listed : left).sort((a, b) => b.length - a.length || a.localeCompare(b));
+};
+
+/**
+ * Petunjuk: the longest listed word not yet found, with its path (the game lights its first three
+ * letters). Null when none are left or the hints are used up. No randomness: the round's random
+ * numbers stay for Kocok, so a Cabaran Harian board shuffles the same for everyone.
  */
 export function hint(round) {
   if (round.over || round.hintsLeft <= 0) return null;
-  const left = remaining(round).sort((a, b) => b.length - a.length || a.localeCompare(b));
+  const left = suggestable(round);
   if (!left.length) return null;
-  const word = left[Math.floor(round.rng() * Math.min(8, left.length))];
+  const word = left[0];
   round.hintsLeft--;
   return { word, path: round.solutions.get(word) };
 }
@@ -239,7 +251,7 @@ export function end(round) {
 /** What the result screen needs: the words (best first) and the 12 longest ones missed. */
 export function summary(round) {
   const words = [...round.found].sort((a, b) => b.points - a.points || a.word.localeCompare(b.word));
-  const missed = remaining(round).sort((a, b) => b.length - a.length || a.localeCompare(b)).slice(0, 12)
+  const missed = suggestable(round).slice(0, 12)
     .map((word) => ({ word, points: wordScore(word.length) }));
   return {
     points: round.score,

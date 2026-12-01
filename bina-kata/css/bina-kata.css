@@ -96,7 +96,9 @@
   white-space: nowrap;
   animation: bk-float 0.95s ease-out forwards;
 }
-@keyframes bk-float { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-46px) scale(1.1); } }
+/* Over the board's middle (it's appended there): rises a little and fades. */
+.bk-board > .bk-float { position: absolute; left: 50%; top: 46%; translate: -50% -50%; z-index: 3; pointer-events: none; font-size: 1rem; padding: 6px 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2); }
+@keyframes bk-float { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-14px) scale(1.08); } }
 
 /* The 4×4 board: a square as wide as the screen allows, leaving room for the rest. */
 .bk-board {
@@ -181,7 +183,7 @@
 .bk-chip b { letter-spacing: 0.04em; }
 .bk-chip small { color: var(--ok); font-weight: 700; font-size: 0.72rem; }
 .bk-chip.longest { background: color-mix(in srgb, var(--gold-2) 45%, var(--surface)); }
-.bk-chip.longest b::before { content: '👑 '; }
+.bk-chip.longest .ico { width: 1em; height: 1em; align-self: center; margin-right: -1px; }
 .bk-chip.new { animation: bk-in 0.3s ease-out; }
 @keyframes bk-in { from { opacity: 0; transform: translateY(6px); } }
 

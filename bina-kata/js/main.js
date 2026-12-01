@@ -2,13 +2,15 @@
 // tapping), Kocok and Petunjuk, the result and the board.
 import {
   CELLS, SIZE, DURATIONS, DAILY_SECONDS, STAR_STEP, adjacent, wordScore, stars, newRound, submit, hint,
-  shuffleRound, remaining, end, summary, dailySeed, expireStreak, wordOf,
+  shuffleRound, remaining, end, summary, dailySeed, expireStreak, wordOf, MAX_POINTS_PER_SEC,
 } from './rules.js';
 import { WORDS } from './words.js';
 import { createDictionary } from './dictionary.js';
 import { setMuted, unlockSound, play as playSound } from './sound.js';
-import { initAppsWarga, appsWargaHaptic, closeMiniApp, notifyAppReady } from '../../shared/appswarga.js';
-import { initFromArked, backToArked } from '../../shared/arked-link.js';
+import { initAppsWarga, appsWargaHaptic, appsWargaShare, closeMiniApp, notifyAppReady } from '../../shared/appswarga.js';
+import { initTouchButtons } from '../../shared/touch-buttons.js';
+import { icon } from '../../shared/icons.js';
+import { initFromArked, backToArked, shareUrl } from '../../shared/arked-link.js';
 import { initProfile, loadProfile, withProfile } from '../../shared/profile.js';
 import { gameKey, readShared, writeShared } from '../../shared/shared-store.js';
 import { todayKL, randomSeed } from '../../shared/rng.js';
@@ -240,7 +242,7 @@ function stopRound() {
 
 const msLeft = () => (!session ? 0 : session.paused ? session.leftMs : Math.max(0, session.endsAt - Date.now()));
 /** The round's seconds of play so far (pauses don't count), at least 1. */
-const playedSeconds = () => (!session ? 1 : Math.max(1, Math.round((session.r.seconds * 1000 - msLeft()) / 1000)));
+const playedSeconds = () => (!session ? 1 : Math.max(1, Math.ceil((session.r.seconds * 1000 - msLeft()) / 1000)));
 
 function tick() {
   const s = session;
@@ -340,7 +342,9 @@ function renderWords(newest = null) {
   const list = $('#word-list');
   if (!r.found.length) { list.replaceChildren(h('p', 'bk-empty', 'Cari perkataan pertama anda.')); return; }
   list.replaceChildren(...r.found.map(({ word, points }) => {
-    const chip = h('span', `bk-chip${word === r.longest && word.length >= 4 ? ' longest' : ''}${word === newest ? ' new' : ''}`);
+    const longest = word === r.longest && word.length >= 4;
+    const chip = h('span', `bk-chip${longest ? ' longest' : ''}${word === newest ? ' new' : ''}`);
+    if (longest) chip.append(icon('crown')); // the longest so far, drawn (no emoji)
     chip.append(h('b', null, word), h('small', null, `+${points}`));
     return chip;
   }));
@@ -426,7 +430,7 @@ function send() {
   renderPath();
   if (path.length < 2) return; // a single tap while dragging is no try
   const res = submit(s.r, path, Date.now());
-  if (res.result === 'short') { playSound('miss'); flash(`${res.word}: minimum 3 huruf`, null, 'bad'); renderStreak(); return; }
+  if (res.result === 'short') { playSound('miss'); flash(`${res.word}: sekurang-kurangnya 3 huruf`, null, 'bad'); renderStreak(); return; }
   if (res.result === 'dup') { playSound('miss'); flash(res.word, 'Sudah ada', 'dup'); renderStreak(); return; }
   if (res.result !== 'ok') { playSound('miss'); appsWargaHaptic('notification', 'warning'); flash(`${res.word}: tiada dalam kamus`, null, 'bad'); renderStreak(); return; }
   playSound('word', res.word.length);
@@ -444,16 +448,18 @@ function floatScore(points, len) {
   if (reduceMotion()) return;
   const tag = len >= 7 ? 'LUAR BIASA! ' : len >= 6 ? 'PADU! ' : len === 5 ? 'CANTIK! ' : '';
   const el = h('span', 'bk-float', `${tag}+${points}`);
-  $('#floats').append(el);
+  $('#bk-board').append(el); // over the board's middle, clear of the timer and the preview
   setTimeout(() => el.remove(), 950);
 }
 
 // Dragging: press on a letter, slide through its neighbours, let go to send. Sliding back onto
 // the letter before takes the last one off. Past the first tile, a tile counts only inside its
 // inner circle (72% of its width), so diagonals don't catch the corners of their neighbours.
+let rects = null; // the tiles' rectangles, read once a press (not on every move)
 function tileAt(x, y, inner) {
+  rects ??= tiles.map((t) => t.getBoundingClientRect());
   for (let i = 0; i < tiles.length; i++) {
-    const r = tiles[i].getBoundingClientRect();
+    const r = rects[i];
     if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
     if (!inner) return i;
     return Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2)) <= r.width * 0.36 ? i : -1;
@@ -463,7 +469,14 @@ function tileAt(x, y, inner) {
 
 function onDown(e) {
   const s = session;
-  if (!playing() || s.input !== 'leret' || s.dragging) return;
+  rects = null; // the board may have moved or been dealt again
+  if (!playing() || s.dragging) return;
+  // Ketik: a tap is taken where the finger lifts (onUp), at once, without waiting for a click.
+  if (s.input !== 'leret') {
+    const at = tileAt(e.clientX, e.clientY, false);
+    s.tap = at >= 0 ? { pointer: e.pointerId, index: at } : null;
+    return;
+  }
   const hit = tileAt(e.clientX, e.clientY, false);
   if (hit < 0) return;
   e.preventDefault();
@@ -494,6 +507,12 @@ function onMove(e) {
 
 function onUp(e) {
   const s = session;
+  if (s?.tap && e.pointerId === s.tap.pointer) {
+    const { index } = s.tap;
+    s.tap = null;
+    if (tileAt(e.clientX, e.clientY, false) === index) tapTile(index);
+    return;
+  }
   if (!s?.dragging || e.pointerId !== s.pointer) return;
   s.dragging = false;
   s.pointer = null;
@@ -574,7 +593,8 @@ function record(result) {
   t.mostWords = Math.max(t.mostWords, result.count);
   storeSet(K.stats, t);
   if (result.daily) {
-    const date = todayKL();
+    // The round's own day: one that crosses midnight mustn't use up the next day's try.
+    const date = result.date ?? todayKL();
     storeSet(K.daily, { date, status: 'done', result });
     recordProgress({ date, status: 'done', won: true, score: result.points });
   }
@@ -658,7 +678,10 @@ async function submitResult(r) {
   try {
     // Cabaran Harian goes with the daily mark and its own day, so the database takes only one a
     // player a day (game contract: arked_record's p_daily).
-    await lb.recordRound({ game: GAME_ID, profile, points: r.points, seconds: r.seconds, daily: Boolean(r.daily), date: (r.daily && r.date) || todayKL() });
+    // Never more than the per-second limit allows (arked_games), or the server refuses the round
+    // on every try: a very quick long word, then leaving.
+    const points = Math.min(r.points, r.seconds * MAX_POINTS_PER_SEC);
+    await lb.recordRound({ game: GAME_ID, profile, points, seconds: r.seconds, daily: Boolean(r.daily), date: (r.daily && r.date) || todayKL() });
     r.submit = { status: 'done' };
   } catch (err) {
     r.submit = err.code === '23505' ? { status: 'dup' }
@@ -669,6 +692,28 @@ async function submitResult(r) {
   }
 }
 
+/** Kongsi: the round's words and points, through AppsWarga, the phone's share sheet, or copied. */
+async function shareResult() {
+  const r = lastResult;
+  if (!r) return;
+  const title = 'Bina Kata';
+  const head = r.daily ? `${title} · Cabaran Harian ${r.date ?? ''}`.trim() : title;
+  const text = `${head}\n${r.count} kata · ${r.points.toLocaleString('ms-MY')} mata${r.longest ? ` · terpanjang ${r.longest}` : ''}`;
+  const url = shareUrl();
+  if (await appsWargaShare({ text, url, title })) return;
+  try {
+    if (navigator.share) return await navigator.share({ text, url, title });
+  } catch (e) {
+    if (e?.name === 'AbortError') return;
+  }
+  try {
+    await navigator.clipboard.writeText(`${text}\n${url}`);
+    toast('Disalin ke papan klip');
+  } catch {
+    toast('Tidak dapat berkongsi');
+  }
+}
+
 // ---------- leaderboard ----------
 
 function openBoard() { show('board'); board.open(); } // shared/board.js: always opens on Hari Ini
@@ -676,6 +721,7 @@ function openBoard() { show('board'); board.open(); } // shared/board.js: always
 // ---------- wiring ----------
 
 function init() {
+  initTouchButtons();
   initFromArked();
   initAppsWarga();
   initProfile();
@@ -701,6 +747,7 @@ function init() {
   $('#res-home').addEventListener('click', () => go(''));
   $('#res-again').addEventListener('click', () => go('bebas', { replace: true }));
   $('#res-board').addEventListener('click', () => go('papan'));
+  $('#res-share').addEventListener('click', shareResult);
   $('#btn-board-back').addEventListener('click', () => go(''));
 
   // The board: drag (Leret), or tap and send (Ketik). A keyboard's Enter or Space on a tile
@@ -709,12 +756,15 @@ function init() {
   boardEl.addEventListener('pointerdown', onDown);
   window.addEventListener('pointermove', onMove, { passive: false });
   window.addEventListener('pointerup', onUp);
-  window.addEventListener('pointercancel', (e) => { if (session && e.pointerId === session.pointer) clearPath(); });
+  window.addEventListener('pointercancel', (e) => { if (session && e.pointerId === session.pointer) clearPath(); if (session) session.tap = null; });
+  // A release lost (the finger left the page, a system gesture): the drag ends, as if let go.
+  boardEl.addEventListener('lostpointercapture', (e) => { if (session?.dragging && e.pointerId === session.pointer) onUp(e); });
   boardEl.addEventListener('contextmenu', (e) => e.preventDefault());
   $('#bk-grid').addEventListener('click', (e) => {
     const t = e.target.closest('[data-index]');
     if (!t || !session) return;
-    if (session.input === 'ketik' || e.detail === 0) tapTile(Number(t.dataset.index));
+    // Pointer taps are taken in onUp (Ketik); a click here is a keyboard's Enter or Space.
+    if (e.detail === 0) tapTile(Number(t.dataset.index));
   });
   $('#bk-grid').addEventListener('keydown', (e) => {
     if (!session) return;
