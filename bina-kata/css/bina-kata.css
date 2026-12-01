@@ -31,45 +31,49 @@
 .bk-stats { grid-template-columns: repeat(3, 1fr); }
 
 /* ---------- game ---------- */
-.screen-game { gap: 10px; }
+/* The play screen fits the phone exactly: the words under the board scroll, not the page. */
+.screen-game { gap: 10px; height: 100dvh; min-height: 0; overflow: hidden; }
 .screen-game,
 .screen-game * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-
-.bk-hud { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 8px; padding: 2px 4px 0; }
-.bk-hud-cell { display: grid; gap: 1px; }
-.bk-hud-cell small { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
-.bk-hud-cell b { font-size: 1.7rem; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
-.bk-hud-mid { justify-items: center; text-align: center; }
-.bk-hud-mid b { color: var(--primary); }
-.bk-hud-end { justify-items: end; text-align: right; }
-.bk-hud-cell.low b { color: var(--bad); animation: bk-beat 1s ease-out infinite; }
-@keyframes bk-beat { 0% { transform: scale(1.18); } 35%, 100% { transform: scale(1); } }
 
 .bk-stars { display: inline-flex; gap: 2px; font-size: 1.3rem; line-height: 1; }
 .bk-stars i { font-style: normal; color: var(--track); transition: color 0.3s, transform 0.3s; }
 .bk-stars i.on { color: var(--gold); transform: scale(1.08); }
 
+/* One compact bar: the time, the score, the stars; the timer bar under it. */
+.bk-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 0 2px; }
+.bk-time { display: grid; gap: 1px; }
+.bk-time small { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.bk-time b { font-size: 1.6rem; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.bk-time.low b { color: var(--bad); animation: bk-beat 1s ease-out infinite; transform-origin: left center; }
+@keyframes bk-beat { 0% { transform: scale(1.18); } 35%, 100% { transform: scale(1); } }
 .bk-timer { height: 6px; border-radius: 99px; background: var(--track); overflow: hidden; }
 .bk-timer i { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--primary-2); transition: width 0.2s linear, background 0.3s; }
 .bk-timer i.low { background: var(--bad); }
+.bk-score { display: grid; justify-items: center; line-height: 1; }
+.bk-score b { font-size: 2rem; font-weight: 800; color: var(--primary); font-variant-numeric: tabular-nums; }
+.bk-score small { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); margin-top: 2px; }
+.bk-goal { display: grid; justify-items: end; gap: 3px; }
+.bk-goal small { font-size: 0.7rem; font-weight: 600; color: var(--ink-2); }
 
 /* The word being traced (or the last word's verdict), above the board. */
 .bk-preview {
   position: relative;
+  margin-top: 0;
   min-height: 46px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 6px 14px;
+  gap: 10px;
+  padding: 4px 14px;
   border-radius: 16px;
-  background: var(--surface);
-  border: 1.5px dashed var(--line);
+  background: transparent;
+  border: 1.5px solid transparent;
   font-weight: 800;
   letter-spacing: 0.08em;
   transition: background 0.15s, border-color 0.15s;
 }
-.bk-preview-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.05rem; }
+.bk-preview-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.6rem; letter-spacing: 0.12em; }
 .bk-preview[data-state='idle'] .bk-preview-word { color: var(--muted); font-size: 0.9rem; }
 .bk-preview-pts { flex: none; font-size: 0.75rem; padding: 2px 8px; border-radius: 8px; background: var(--track); color: var(--ink-2); letter-spacing: 0; }
 .bk-preview[data-state='ok'] { border-style: solid; border-color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--surface)); }
@@ -104,7 +108,7 @@
 .bk-board {
   position: relative;
   align-self: center;
-  width: min(100%, 420px, calc(100dvh - 400px));
+  width: min(100%, 460px, calc(100dvh - 310px));
   min-width: 240px;
   aspect-ratio: 1;
   padding: 12px;
@@ -114,6 +118,8 @@
   box-shadow: 0 6px 0 var(--line);
   touch-action: none;
 }
+/* Ketik: the Padam / Hantar bar under the board takes about 60 px, so the board gives it room. */
+.screen-game.ketik .bk-board { width: min(100%, 460px, calc(100dvh - 382px)); }
 .bk-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; height: 100%; }
 .bk-tile {
   display: grid;
@@ -163,20 +169,88 @@
 .bk-overlay p { margin: 0; font-weight: 800; font-size: 1.3rem; }
 .bk-overlay .btn-gold { min-width: 140px; }
 
-.bk-tap, .bk-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* Ketik only: Padam and Hantar in one bar under the board. */
+.bk-tap { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin-top: 12px; /* clear of the board's edge */ }
 .bk-tap[hidden] { display: none; }
-.bk-actions .btn, .bk-tap .btn { justify-content: center; align-items: center; gap: 6px; padding: 11px 12px; }
-.bk-actions .btn:disabled { opacity: 0.5; }
+.bk-tap .btn { justify-content: center; align-items: center; gap: 6px; padding: 11px 12px; }
 
-/* The words found, newest first. */
-.bk-words { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px; display: grid; gap: 8px; min-height: 0; }
-.bk-words-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.bk-words-head h2 { margin: 0; font-size: 0.95rem; }
-.bk-words-head h2 span { display: inline-grid; place-items: center; min-width: 24px; padding: 0 6px; margin-left: 4px; border-radius: 99px; background: var(--primary); color: var(--primary-ink); font-size: 0.78rem; }
-.bk-streak { font-size: 0.78rem; font-weight: 700; color: var(--ink-2); }
+/* The words found, above the board: the room left over, scrolling inside. The board sits low,
+   near the thumbs, with the word being traced right above it. */
+.bk-found {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: center;
+  gap: 6px;
+  padding: 30px 12px 12px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  border: 1px solid var(--line);
+  position: relative;
+}
+.bk-found::before { content: 'Kata anda'; position: absolute; top: 9px; left: 14px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.bk-found .bk-empty { align-self: center; margin: auto; text-align: center; }
+/* Too little height for it (main.js fitFound): hidden, and the word line and the board (with
+   the Ketik bar) sit in the middle, between the top bar and the dock. */
+.screen-game.no-found .bk-found { display: none; }
+.screen-game.no-found .bk-preview { margin-top: auto; }
+.screen-game.no-found .bk-board { margin-bottom: auto; }
+.screen-game.no-found.ketik .bk-board { margin-bottom: 0; }
+.screen-game.no-found.ketik .bk-tap { margin-bottom: auto; }
+
+/* The dock: round Kocok and Petunjuk in the corners, the words line between. */
+.bk-dock { flex: none; margin-top: 18px; /* clear of the board (and the Ketik bar) above */ display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+.bk-round {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: inset 0 0 0 1.5px var(--line), 0 4px 0 var(--line);
+  font: inherit;
+  font-size: 0.62rem;
+  font-weight: 700;
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.bk-round svg { width: 24px; height: 24px; }
+.bk-round:active { transform: translateY(3px); box-shadow: inset 0 0 0 1.5px var(--line), 0 1px 0 var(--line); }
+.bk-round:disabled { opacity: 0.45; }
+.bk-badge { position: absolute; top: -2px; right: -2px; min-width: 22px; height: 22px; display: grid; place-items: center; padding: 0 5px; border-radius: 99px; background: var(--gold); color: var(--gold-ink); font-size: 0.75rem; font-weight: 800; box-shadow: 0 0 0 2px var(--bg); }
+.bk-badge[hidden] { display: none; }
+.bk-wordsline {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font: inherit;
+  text-align: center;
+}
+.bk-wordsline-top { display: flex; align-items: baseline; gap: 6px; max-width: 100%; font-size: 0.85rem; white-space: nowrap; }
+.bk-wordsline-top b { font-size: 1.05rem; color: var(--primary); }
+.bk-streak { font-size: 0.78rem; font-weight: 800; color: var(--ink-2); }
+.bk-streak:empty { display: none; }
 .bk-streak.hot { color: var(--gold); }
-.bk-word-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 92px; overflow-y: auto; }
-.bk-left { margin: 0; font-size: 0.75rem; color: var(--muted); }
+.bk-left { margin: 0; font-size: 0.72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+/* The words found (the sheet), newest first. */
+.bk-words-dlg { width: min(420px, calc(100vw - 24px)); }
+.bk-word-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: min(50vh, 360px); overflow-y: auto; margin: 10px 0 4px; }
 .bk-empty { margin: 0; font-size: 0.85rem; color: var(--muted); }
 
 .bk-chip { display: inline-flex; align-items: baseline; gap: 5px; padding: 4px 9px; border-radius: 10px; background: var(--track); font-size: 0.82rem; }
@@ -197,15 +271,26 @@
 .bk-res-stats dd { margin: 2px 0 0; font-weight: 800; font-size: 1.05rem; overflow-wrap: anywhere; }
 .bk-res-list { text-align: left; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px; margin-bottom: 10px; }
 .bk-res-list h3 { margin: 0 0 8px; font-size: 0.9rem; }
+.bk-res-list .bk-chips { gap: 8px; }
+.bk-chip-link { color: inherit; text-decoration: none; padding: 7px 11px; min-height: 34px; align-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 0.15s, transform 0.1s; }
+.bk-chip-link b { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 30%, transparent); text-underline-offset: 3px; }
+.bk-chip-link:hover { background: color-mix(in srgb, var(--primary) 16%, var(--track)); }
+.bk-chip-link:active { transform: scale(0.96); }
+.bk-chip-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.bk-res-hint { margin: -2px 0 10px; font-size: 0.78rem; color: var(--muted); }
+.bk-res-hint .ico { width: 1.1em; height: 1.1em; vertical-align: -0.2em; }
 .bk-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 
+/* Short phones: a smaller bar and dock, so the board keeps its room. */
 @media (max-height: 700px) {
-  .bk-board { width: min(100%, 420px, calc(100dvh - 330px)); }
-  .bk-word-list { max-height: 60px; }
-  .bk-hud-cell b { font-size: 1.4rem; }
+  .bk-board { width: min(100%, 420px, calc(100dvh - 290px)); }
+  .screen-game.ketik .bk-board { width: min(100%, 420px, calc(100dvh - 362px)); }
+  .bk-score b { font-size: 1.6rem; }
+  .bk-time b { font-size: 1.4rem; }
+  .bk-round { width: 56px; height: 56px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .bk-tile, .bk-timer i, .bk-stars i { transition: none; }
-  .bk-tile.hint-start, .bk-hud-cell.low b { animation: none; }
+  .bk-tile.hint-start, .bk-time.low b { animation: none; }
 }

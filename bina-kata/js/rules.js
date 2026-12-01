@@ -223,15 +223,21 @@ const suggestable = (round) => {
 };
 
 /**
- * Petunjuk: the longest listed word not yet found, with its path (the game lights its first three
- * letters). Null when none are left or the hints are used up. No randomness: the round's random
- * numbers stay for Kocok, so a Cabaran Harian board shuffles the same for everyone.
+ * Petunjuk: an easy word, picked at random from the listed words not yet found with 3 or 4 letters
+ * (or the shortest left, if none), with its path (the game lights its first letters). Null when
+ * none are left or the hints are used up. The pick is drawn from the board and how many hints are
+ * used, not the round's random numbers: those stay for Kocok, and a Cabaran Harian board gives
+ * everyone the same hints and shuffles the same for all.
  */
 export function hint(round) {
   if (round.over || round.hintsLeft <= 0) return null;
   const left = suggestable(round);
   if (!left.length) return null;
-  const word = left[0];
+  const easy = left.filter((w) => w.length <= 4);
+  const shortest = Math.min(...left.map((w) => w.length));
+  const pool = (easy.length ? easy : left.filter((w) => w.length === shortest)).sort();
+  const pick = mulberry32(hashString(`${round.board.join('')}:${HINTS - round.hintsLeft}`));
+  const word = pool[Math.floor(pick() * pool.length)];
   round.hintsLeft--;
   return { word, path: round.solutions.get(word) };
 }
@@ -248,11 +254,17 @@ export function end(round) {
   round.over = true;
 }
 
-/** What the result screen needs: the words (best first) and the 12 longest ones missed. */
+/**
+ * What the result screen needs: the words (best first) and the 12 longest ones missed. The
+ * longest word the board holds (found or not, before or after a Kocok) is marked `top`, and is
+ * always among the missed ones when the player didn't find it.
+ */
 export function summary(round) {
-  const words = [...round.found].sort((a, b) => b.points - a.points || a.word.localeCompare(b.word));
+  const most = Math.max(0, ...[...round.solutions.keys()].map((w) => w.length), ...round.found.map((f) => f.word.length));
+  const words = [...round.found].sort((a, b) => b.points - a.points || a.word.localeCompare(b.word))
+    .map((f) => ({ ...f, top: f.word.length === most }));
   const missed = suggestable(round).slice(0, 12)
-    .map((word) => ({ word, points: wordScore(word.length) }));
+    .map((word) => ({ word, points: wordScore(word.length), top: word.length === most }));
   return {
     points: round.score,
     count: round.found.length,

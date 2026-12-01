@@ -372,12 +372,12 @@ orientasi orkid ortodoks otai otak otentik otot oval pabila pacak pacal pacar pa
 pacuk pacul pada padah padam padan padang padat padi padri padu paduk paduka pagar pagi paha
 pahala pahang pahar pahat pahit pahlawan pai paip pais pajak pajang pajeri pak pakai pakaian
 pakal pakan pakar pakat pakau pakcik paket paki pakis paksa paksi paku pakuk pala palam palang
-palas palau pali paling palis palit palma palsu palu paluh palung palut pamah paman pamer pamit
-pamor pampang pampas pamungkas pana panah panas panau panca pancaindera pancang pancar pancasila
-pancing pancit pancung pancur pancut pandai pandak pandam pandan pandang pandir pandu panel
-panggan panggang panggar panggil panggung pangkah pangkal pangkalan pangkas pangkat pangking
-pangku panglima pangsa pangsi panik panir panitia panjang panjar panjat panji panjut pantai
-pantak pantang pantas pantau pantik pantul pantun papa papah papak papan papar papas para
+palas palat palau pali paling palis palit palma palsu palu paluh palung palut pamah paman pamer
+pamit pamor pampang pampas pamungkas pana panah panas panau panca pancaindera pancang pancar
+pancasila pancing pancit pancung pancur pancut pandai pandak pandam pandan pandang pandir pandu
+panel panggan panggang panggar panggil panggung pangkah pangkal pangkalan pangkas pangkat
+pangking pangku panglima pangsa pangsi panik panir panitia panjang panjar panjat panji panjut
+pantai pantak pantang pantas pantau pantik pantul pantun papa papah papak papan papar papas para
 parabola paracetamol parah parak param parang parap paras parasit parau pari paria parit
 parlimen parodi parok paron parti paru paruh paruk parut pas pasa pasak pasang pasar pasif pasir
 pasport pasrah pasti pasu pasuk pasukan pasung patah patam patang paten pati patik patin pating

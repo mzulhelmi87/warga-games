@@ -141,21 +141,23 @@
         </button>
       </header>
 
-      <div class="bk-hud">
-        <div class="bk-hud-cell" id="hud-time-cell">
+      <!-- One compact bar: the time, the score, the stars; the timer bar under it. -->
+      <div class="bk-top">
+        <div class="bk-time" id="hud-time-cell" role="timer" aria-live="off">
           <small>Masa</small>
           <b id="hud-time">1:30</b>
         </div>
-        <div class="bk-hud-cell bk-hud-mid">
-          <small>Markah</small>
-          <b id="hud-score">0</b>
-        </div>
-        <div class="bk-hud-cell bk-hud-end">
-          <small id="hud-goal">0 / 5 kata</small>
+        <div class="bk-score"><b id="hud-score">0</b><small>mata</small></div>
+        <div class="bk-goal">
           <span class="bk-stars" id="hud-stars" role="img" aria-label="0 daripada 3 bintang"><i>★</i><i>★</i><i>★</i></span>
+          <small id="hud-goal">0 / 5 kata</small>
         </div>
       </div>
       <div class="bk-timer" aria-hidden="true"><i id="hud-bar"></i></div>
+
+      <!-- The words found, newest first, filling the room above the board on taller phones (on
+           shorter ones it's hidden: the words line below opens them in a sheet). -->
+      <div class="bk-found" id="found-inline" aria-hidden="true"></div>
 
       <div class="bk-preview" id="preview" aria-hidden="true">
         <span class="bk-preview-word" id="preview-word">LERET HURUF</span>
@@ -177,25 +179,23 @@
         <button type="button" class="btn btn-primary" id="btn-send">Hantar kata</button>
       </div>
 
-      <div class="bk-actions">
-        <button type="button" class="btn btn-ghost" id="btn-shuffle">
+      <!-- The dock, in thumb reach: Kocok and Petunjuk round in the corners, the words in between
+           (a tap opens the whole list). -->
+      <div class="bk-dock">
+        <button type="button" class="bk-round" id="btn-shuffle" aria-label="Kocok">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Kocok
+          <span>Kocok</span>
         </button>
-        <button type="button" class="btn btn-ghost" id="btn-hint">
+        <button type="button" class="bk-wordsline" id="words-open" aria-haspopup="dialog">
+          <span class="bk-wordsline-top"><b id="word-count">0</b> kata<span class="bk-streak" id="streak"></span></span>
+          <small class="bk-left" id="words-left"></small>
+        </button>
+        <button type="button" class="bk-round" id="btn-hint" aria-label="Petunjuk, 3 lagi">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M9 15a7 7 0 1 1 6 0v1H9z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Petunjuk (<span id="hint-left">3</span>)
+          <span>Petunjuk</span>
+          <b class="bk-badge" id="hint-left">3</b>
         </button>
       </div>
-
-      <section class="bk-words" aria-labelledby="words-title">
-        <div class="bk-words-head">
-          <h2 id="words-title">Kata anda <span id="word-count">0</span></h2>
-          <span class="bk-streak" id="streak">Jom mula!</span>
-        </div>
-        <div class="bk-word-list" id="word-list"><p class="bk-empty">Cari perkataan pertama anda.</p></div>
-        <p class="bk-left" id="words-left"></p>
-      </section>
       <p class="bk-sr" id="bk-sr" aria-live="polite"></p>
     </section>
 
@@ -225,6 +225,7 @@
           <h3>Kata yang boleh dicuba</h3>
           <div class="bk-chips" id="res-missed"></div>
         </div>
+        <p class="bk-res-hint" id="res-hint">Ketik kata untuk lihat maknanya di PRPM DBP.</p>
         <p id="res-time"></p>
         <div class="res-submit" id="res-submit" role="status"></div>
         <div class="puzzle-actions">
@@ -295,6 +296,14 @@
   </dialog>
 
   <!-- Cara bermain -->
+  <dialog id="dlg-words" class="dialog bk-words-dlg" aria-labelledby="words-title">
+    <h2 id="words-title">Kata anda</h2>
+    <div class="bk-word-list" id="word-list"><p class="bk-empty">Cari perkataan pertama anda.</p></div>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-primary" id="words-close">Tutup</button>
+    </div>
+  </dialog>
+
   <dialog id="dlg-help" class="dialog">
     <h2>Cara Bermain</h2>
     <ol class="help-list">

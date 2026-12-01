@@ -49,6 +49,20 @@ test('the affixed list (malaytextr) is a–z, 3 to 12 letters, no clitic forms, 
   assert.match(src, /Copyright \(c\) 2021 Zahier Nasrudin/);
 });
 
+test('Petunjuk gives an easy word (3 or 4 letters, at random), the same for the same board', () => {
+  const words = new Set();
+  for (let seed = 1; seed <= 40; seed++) {
+    const a = newRound({ seed, seconds: 90, dict });
+    const b = newRound({ seed, seconds: 90, dict });
+    const ha = hint(a), hb = hint(b);
+    if (!ha) continue;
+    assert.ok(ha.word.length <= 4, ha.word);
+    assert.equal(ha.word, hb.word, 'the same board, the same hint');
+    words.add(ha.word);
+  }
+  assert.ok(words.size > 10, 'not always the same word');
+});
+
 test('hints and the words to try come from the word list itself, never a built form', () => {
   const round = newRound({ seed: 12345, seconds: 90, dict });
   const listed = (w) => dict.roots.has(w);
@@ -178,14 +192,14 @@ test('the streak grows within 10 s and breaks after', () => {
   assert.equal(r.bestCombo, 2);
 });
 
-test('Petunjuk: three a round, each a long word still on the board', () => {
+test('Petunjuk: three a round, each an easy word still on the board, traced by its path', () => {
   const r = newRound({ seconds: 60, seed: 11, dict });
-  const longest = Math.max(...remaining(r).map((w) => w.length));
   for (let k = 0; k < HINTS; k++) {
     const hnt = hint(r);
     assert.ok(hnt);
     assert.equal(wordOf(r, hnt.path), hnt.word);
-    assert.ok(hnt.word.length >= Math.min(longest, 4));
+    assert.ok(remaining(r).includes(hnt.word));
+    assert.ok(hnt.word.length <= 4, hnt.word);
   }
   assert.equal(hint(r), null);
   assert.equal(r.hintsLeft, 0);
@@ -212,6 +226,20 @@ test('summary: words best first, the 12 longest missed, the stars', () => {
   assert.ok(s.words.every((w, i) => i === 0 || s.words[i - 1].points >= w.points));
   assert.ok(s.missed.length <= 12);
   assert.ok(s.missed.every((m) => !r.foundSet.has(m.word) && m.points === wordScore(m.word.length)));
+});
+
+test('summary: the longest word on the board is marked, missed or found', () => {
+  const r = newRound({ seconds: 60, seed: 23, dict });
+  const most = Math.max(...[...r.solutions.keys()].map((w) => w.length));
+  let s = summary(r);
+  assert.equal(s.missed[0].word.length, most);
+  assert.ok(s.missed[0].top);
+  assert.ok(s.missed.every((m) => m.top === (m.word.length === most)));
+  for (const [w, path] of r.solutions) if (w.length === most) submit(r, path, 0);
+  s = summary(r);
+  assert.ok(s.words.length && s.words.every((w) => w.top === (w.word.length === most)));
+  assert.ok(s.words.some((w) => w.top));
+  assert.ok(s.missed.every((m) => !m.top));
 });
 
 test('a round never scores more than the board allows', () => {

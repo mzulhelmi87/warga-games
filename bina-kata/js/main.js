@@ -74,6 +74,20 @@ let tiles = [];
 function show(name) {
   for (const s of SCREENS) $(`#screen-${s}`).hidden = s !== name;
   document.body.dataset.screen = name;
+  if (name === 'game') fitFound();
+}
+
+/**
+ * "Kata anda" above the board takes the height left over; when that's too little to be of use
+ * (less than a heading and a row of words), it's hidden and the words line's sheet does instead.
+ */
+const FOUND_MIN = 96;
+function fitFound() {
+  const screen = $('#screen-game');
+  if (screen.hidden) return;
+  screen.classList.remove('no-found');
+  const room = $('#found-inline').getBoundingClientRect().height;
+  screen.classList.toggle('no-found', room < FOUND_MIN);
 }
 
 function go(name, { replace = false } = {}) {
@@ -304,6 +318,7 @@ function renderClock() {
   const left = Math.ceil(msLeft() / 1000);
   $('#hud-time').textContent = clock(left);
   $('#hud-time-cell').classList.toggle('low', left <= 10);
+  // The bar drains as the time goes, red in the last 10 s.
   $('#hud-bar').style.width = `${Math.max(0, (msLeft() / (s.r.seconds * 1000)) * 100)}%`;
   $('#hud-bar').classList.toggle('low', left <= 10);
 }
@@ -316,6 +331,7 @@ function renderHud() {
   $('#hud-goal').textContent = st === 3 ? `${n} kata` : `${n} / ${(st + 1) * STAR_STEP} kata`;
   paintStars($('#hud-stars'), st);
   $('#hint-left').textContent = String(r.hintsLeft);
+  $('#hint-left').hidden = r.hintsLeft <= 0;
   $('#btn-hint').disabled = r.hintsLeft <= 0;
   $('#btn-hint').setAttribute('aria-label', `Petunjuk, ${r.hintsLeft} lagi`);
   renderStreak();
@@ -328,28 +344,38 @@ function paintStars(el, n) {
 
 function renderStreak() {
   const r = session.r;
-  $('#streak').textContent = r.combo > 1 ? `Rentetan ×${r.combo}` : r.found.length ? 'Teruskan!' : 'Jom mula!';
+  $('#streak').textContent = r.combo > 1 ? `×${r.combo}` : '';
   $('#streak').classList.toggle('hot', r.combo > 1);
 }
 
+/** What's left on the board, by length (3, 4, 5 or more letters): a nudge to look for longer words. */
 function renderLeft() {
-  const n = remaining(session.r).length;
-  $('#words-left').textContent = n ? `${n} kata lagi di papan ini` : 'Semua kata di papan ini ditemui. Cuba Kocok!';
+  const left = remaining(session.r);
+  if (!left.length) { $('#words-left').textContent = 'Semua ditemui. Cuba Kocok!'; return; }
+  const by = [0, 0, 0];
+  for (const w of left) by[Math.min(2, w.length - 3)]++;
+  $('#words-left').textContent = `3 huruf ${by[0]} · 4: ${by[1]} · 5+: ${by[2]}`;
+  $('#words-left').title = `Kata lagi di papan: ${left.length}`;
 }
 
 function renderWords(newest = null) {
   const r = session.r;
   $('#word-count').textContent = String(r.found.length);
-  const list = $('#word-list');
-  if (!r.found.length) { list.replaceChildren(h('p', 'bk-empty', 'Cari perkataan pertama anda.')); return; }
-  list.replaceChildren(...r.found.map(({ word, points }) => {
+  // The words line shows the count; the words are in "Kata anda" and the sheet (#dlg-words).
+  $('#words-open').setAttribute('aria-label', `${r.found.length} kata. Lihat semua`);
+  const chips = () => r.found.map(({ word, points }) => {
     const longest = word === r.longest && word.length >= 4;
     const chip = h('span', `bk-chip${longest ? ' longest' : ''}${word === newest ? ' new' : ''}`);
     if (longest) chip.append(icon('crown')); // the longest so far, drawn (no emoji)
     chip.append(h('b', null, word), h('small', null, `+${points}`));
     return chip;
-  }));
-  list.scrollTop = 0;
+  });
+  // The same chips in the sheet and under the board (taller phones).
+  for (const list of [$('#word-list'), $('#found-inline')]) {
+    if (!r.found.length) list.replaceChildren(h('p', 'bk-empty', 'Kata yang anda temui akan muncul di sini.'));
+    else list.replaceChildren(...chips());
+    list.scrollTop = 0;
+  }
 }
 
 // The word being traced, its line, and the preview above the board.
@@ -541,6 +567,8 @@ function setInput(mode) {
   session.input = mode;
   clearPath();
   $('#tap-actions').hidden = mode !== 'ketik';
+  $('#screen-game').classList.toggle('ketik', mode === 'ketik'); // the board makes room for its bar
+  fitFound(); // the Ketik bar takes height from "Kata anda"
 }
 
 function doShuffle() {
@@ -548,10 +576,34 @@ function doShuffle() {
   if (!playing()) return;
   clearPath();
   clearHint();
+  // Where each letter was, before the new order (to slide it from there).
+  const before = tiles.map((t) => ({ ch: t.textContent, rect: t.getBoundingClientRect() }));
   shuffleRound(s.r);
   playSound('shuffle');
-  renderBoard(true);
+  renderBoard(false);
+  if (!reduceMotion()) slideFrom(before);
   flash('Huruf dikocok!', null, 'dup');
+}
+
+/**
+ * Kocok's letters move: each tile starts where a tile with its letter was (the same letters, in a
+ * new order) and slides to its new place, with a little lift as it travels.
+ */
+function slideFrom(before) {
+  const from = new Map(); // letter → the old places with that letter, used once each
+  for (const b of before) (from.get(b.ch) ?? from.set(b.ch, []).get(b.ch)).push(b.rect);
+  tiles.forEach((t, i) => {
+    const old = from.get(t.textContent)?.shift();
+    if (!old) return;
+    const now = t.getBoundingClientRect();
+    const dx = old.left - now.left, dy = old.top - now.top;
+    if (!dx && !dy) return;
+    t.animate([
+      { transform: `translate(${dx}px, ${dy}px)`, zIndex: 2 },
+      { transform: `translate(${dx / 2}px, ${dy / 2}px) scale(1.12)`, zIndex: 2, offset: 0.5 },
+      { transform: 'translate(0, 0)', zIndex: 2 },
+    ], { duration: 420, delay: i * 12, easing: 'cubic-bezier(0.3, 0.7, 0.3, 1)', fill: 'backwards' });
+  });
 }
 
 function doHint() {
@@ -566,7 +618,7 @@ function doHint() {
   }
   clearPath();
   clearHint();
-  hnt.path.slice(0, 3).forEach((cell, k) => tiles[cell].classList.add('hint', ...(k === 0 ? ['hint-start'] : [])));
+  hnt.path.slice(0, 2).forEach((cell, k) => tiles[cell].classList.add('hint', ...(k === 0 ? ['hint-start'] : [])));
   playSound('pop', 5);
   flash(`Cuba: ${hnt.word.slice(0, 2)}${'•'.repeat(hnt.word.length - 2)}`, `+${wordScore(hnt.word.length)}`, 'ok');
   renderHud();
@@ -618,10 +670,18 @@ function finish(reason, { navigate = true } = {}) {
   if (navigate) go('tamat', { replace: true });
 }
 
+// Each word on the result screen opens its entry in DBP's Pusat Rujukan Persuratan Melayu.
+const PRPM = 'https://prpm.dbp.gov.my/Cari1?keyword=';
+
 function chips(box, items, empty) {
   if (!items.length) { box.replaceChildren(h('p', 'bk-empty', empty)); return; }
-  box.replaceChildren(...items.map(({ word, points }) => {
-    const c = h('span', 'bk-chip');
+  box.replaceChildren(...items.map(({ word, points, top }) => {
+    const c = h('a', `bk-chip bk-chip-link${top ? ' longest' : ''}`);
+    c.href = PRPM + encodeURIComponent(word.toLowerCase());
+    c.target = '_blank';
+    c.rel = 'noopener noreferrer';
+    c.setAttribute('aria-label', `${word}, ${points} mata${top ? ', kata terpanjang di papan' : ''}. Lihat maknanya di PRPM`);
+    if (top) { c.append(icon('crown')); c.title = 'Kata terpanjang di papan'; }
     c.append(h('b', null, word), h('small', null, `+${points}`));
     return c;
   }));
@@ -642,6 +702,10 @@ function renderResult() {
   $('#res-combo').textContent = number(r.bestCombo);
   chips($('#res-words'), r.words ?? [], 'Tiada perkataan dibina pada pusingan ini.');
   chips($('#res-missed'), r.missed ?? [], 'Luar biasa! Anda menjumpai semua perkataan di papan.');
+  const hintLine = $('#res-hint');
+  hintLine.replaceChildren('Ketik kata untuk lihat maknanya di PRPM DBP.');
+  const top = [...(r.words ?? []), ...(r.missed ?? [])].some((w) => w.top);
+  if (top) hintLine.prepend(icon('crown'), ' Kata terpanjang di papan. ');
   $('#res-time').textContent = `${r.daily ? 'Cabaran Harian' : 'Main Bebas'} · ${lb.formatDuration(r.seconds)}`;
   $('#res-again').textContent = r.daily ? 'Main Bebas' : 'Main Lagi';
   renderSubmit();
@@ -779,6 +843,9 @@ function init() {
   $('#btn-send').addEventListener('click', send);
   $('#btn-shuffle').addEventListener('click', doShuffle);
   $('#btn-hint').addEventListener('click', doHint);
+  $('#words-open').addEventListener('click', () => $('#dlg-words').showModal());
+  window.addEventListener('resize', fitFound);
+  $('#words-close').addEventListener('click', () => $('#dlg-words').close());
 
   // Main Bebas pauses when the player looks away: the page is hidden, or AppsWarga goes to the background.
   document.addEventListener('visibilitychange', () => document.hidden && pause());
